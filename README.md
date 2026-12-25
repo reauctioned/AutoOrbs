@@ -1,227 +1,102 @@
 <div align="center">
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:111214,60:1e1f22,100:5865F2&height=200&section=header&text=AutoOrbs&fontSize=70&fontColor=F2F3F5&fontAlignY=55&animation=fadeIn" width="100%"/>
 
-<br/>
+<img src="./autoorbs/gui/static/orb-icon.png" alt="AutoOrbs" width="84" height="84" />
 
-[![Python](https://img.shields.io/badge/Python-3.7+-3572A5?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20Only-555555?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/DanielPires2000/orbshacker)
-[![Discord](https://img.shields.io/badge/Discord-Game%20Spoofer-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com)
-[![License](https://img.shields.io/badge/License-GPL%20v3-c0392b?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](./LICENSE)
-[![Version](https://img.shields.io/github/v/release/DanielPires2000/orbshacker?style=for-the-badge&logo=semanticrelease&color=4ade80&logoColor=white)](https://github.com/DanielPires2000/orbshacker/releases)
+# AutoOrbs
 
-<br/>
+**One-click Discord Quests desktop launcher for Windows.**  
+*Complete Discord Orb quests in a clean, Discord-native desktop UI — no 100GB game downloads, no terminal menus, no 99% timer stalls.*
 
-*Because who has time to install 500GB of games just for some orbs.*
-
-<br/>
-
-[Get Started](#installation) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Steam Mode](#steam-quest-mode) &nbsp;·&nbsp; [Usage](#usage) &nbsp;·&nbsp; [Structure](#project-structure) &nbsp;·&nbsp; [Legal](#legal-notice)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-111214?style=flat-square&logo=windows&logoColor=white)](./AutoOrbs.exe)
+[![License](https://img.shields.io/badge/License-GPL%20v3-5865F2?style=flat-square)](./LICENSE)
+[![Download](https://img.shields.io/badge/Download-AutoOrbs.exe-23A55A?style=flat-square)](./AutoOrbs.exe)
 
 </div>
 
+---
+
+## Why AutoOrbs?
+
+AutoOrbs turns Discord Quest spoofing into a **zero-friction, one-click desktop experience** designed to look and feel like Discord's own Quests tab:
+
+- **One-Click From Launch to Running:** Download [`AutoOrbs.exe`](./AutoOrbs.exe), double-click it, and hit **Run** on any game. No typing commands, no picking folders, and no manual `.exe` building.
+- **16-Minute Smart Timer (Never Stuck at 99%):** Standard 15-minute timers frequently stop at 98–99% due to Discord's process-polling interval. AutoOrbs runs for **16 minutes** by default so quests reliably hit 100%.
+- **New & Unlisted Quest Games Ready:** Includes curated support for newer Quest titles like **Petite Planet** (`Win64\petitplanet.exe`) and **Stranger Than Heaven** (`stranger than heaven.exe`) that older CLI tools didn't carry out of the box.
+- **Discord Quests UI:** Native standalone desktop window (`WebView2`) with **Rich Cards** and **Compact Orb Grid** views, instant search across 25,800+ detectable games, Favorites, Recently Run, and a live Active Orbs bar.
+- **Real Game Artwork & Local Cache:** Automatically fetches cover art via Steam Store, Discord RPC, and optional BYO SteamGridDB / IGDB keys, cached locally in `%LOCALAPPDATA%\AutoOrbs\thumbs\` with crisp Orb Tile fallbacks.
+- **Clean Process & File Hygiene:** Runs minimal disposable stubs inside `%LOCALAPPDATA%\AutoOrbs\sessions\`, kills the full process tree on **Stop / Stop All**, and automatically reaps any orphaned files on startup.
+
+---
+
+## Screenshots
+
+### Quest Launcher
+![AutoOrbs Launcher](./docs/screenshots/launcher.jpg)
+
+<details open>
+<summary><b>Active Quest Tracking &amp; Advanced Drawer</b></summary>
 <br/>
+<table>
+  <tr>
+    <td align="center" width="38%">
+      <img src="./docs/screenshots/active-quest.png" alt="Active Quest Card" width="100%" /><br/>
+      <sub><b>Live Session Tracking</b> — PID, 16:00 timer, progress bar, and one-click Stop</sub>
+    </td>
+    <td align="center" width="62%">
+      <img src="./docs/screenshots/advanced-drawer.png" alt="Advanced Drawer" width="100%" /><br/>
+      <sub><b>Collapsible Advanced Drawer</b> — Exe Override, Manual Exe, Steam Quest Mode, and Diagnostics</sub>
+    </td>
+  </tr>
+</table>
+</details>
 
-<div align="center">
-<img width="340" alt="image" src="https://github.com/user-attachments/assets/1db237b0-2f57-428f-a004-d707f98a416e" style="border-radius: 16px"/>
-</div>
+---
 
-## What is AutoOrbs
+## Quick Start (For Users)
 
-**AutoOrbs** is a desktop-first fork and upgrade of [`strykey/orbshacker`](https://github.com/strykey/orbshacker) (GPL v3). It features a **Discord Quests-inspired desktop UI** with a **one-click `Run` / `Stop` flow**, instant search, local thumbnail caching, crash-safe PID & artifact orphan reaping, and `%APPDATA%\AutoOrbs\config.json` storage.
+**Requirements:** Windows 10 or 11 (64-bit) + **Discord Desktop App** running. *(No Python installation required.)*
 
-It reads Discord's own public API to get the exact process names Discord expects, copies a minimal disposable stub binary into a scoped session folder under `%LOCALAPPDATA%\AutoOrbs\sessions\`, and launches it in the background. Discord scans your process list, sees what it's looking for, and marks the quest as active.
+1. **Download** [`AutoOrbs.exe`](./AutoOrbs.exe) directly from the top of this repository.
+2. **Launch** `AutoOrbs.exe` *(if Windows SmartScreen prompts, click **More info → Run anyway**)*.
+3. **Prepare Discord:**
+   - Accept your Quest inside Discord first.
+   - Ensure **Discord → User Settings → Activity Privacy → "Share your detected activities with others"** is **ON**.
+   - Verify the status pill in AutoOrbs shows **Discord Running**.
+4. **Click `Run`** on your target game. Discord will detect it within 5–15 seconds and progress your Quest to 100%.
+5. **Click `Stop` (or `Stop All`)** when finished — AutoOrbs terminates the stub process and cleans up its temporary files automatically.
 
-No client modification. No code injection. No suspicious network traffic. Just a process name sitting in your task list, which is all Discord ever checks.
+---
 
-> **Educational purposes only.** This tool is provided to study how Discord's game detection system works and to explore process manipulation techniques. Spoofing activity may violate Discord's Terms of Service. Use at your own risk.
+## Advanced Features (Built-In, Out of the Way)
 
-### Quick Start (Recommended — Standalone `.exe`)
+Click **Advanced** (or **Path** / **`•••`** on any card) only when you need extra control:
+- **Exe / Path Override:** Switch between all detected `win32` executables for a game, save a custom relative path, or run a **Dry-Run** diagnostic.
+- **Manual Exe:** Launch any custom executable name directly without searching the database.
+- **Steam Quest Mode:** Generates a realistic `appmanifest_<appid>.acf` and scoped stub for Quests that verify Steam download state.
+- **Preflight & Diagnostics:** Live check for Discord client processes, Steam installation, AppData paths, and orphan cleanup reports.
+- **Settings & Storage:** Preferences, Favorites, timer duration, and optional BYO SteamGridDB / IGDB keys are saved cleanly in `%APPDATA%\AutoOrbs\config.json`.
 
-1. Download **`AutoOrbs.exe`** directly from the top of this repository (or build it with `python build.py`).
-2. Double-click **`AutoOrbs.exe`** — it opens directly in a native desktop window.
+---
 
-### Running from Source (Developers)
+## Running from Source (Developers)
 
 ```bash
+git clone https://github.com/reauctioned/AutoOrbs.git
+cd AutoOrbs
 pip install -r requirements.txt
 python autoorbs.py
 ```
 
-- **Standalone Binary:** Run `python build.py` to build `dist\AutoOrbs.exe`.
-- **Desktop UI (default):** `python autoorbs.py` (opens in a native WebView2 window via `pywebview`).
-- **Legacy CLI:** `python autoorbs.py --cli`
-- **User Config:** `%APPDATA%\AutoOrbs\config.json` (favorites, 16-minute default timer, optional BYO SteamGridDB / IGDB keys).
-- **Thumbnail Cache & Sessions:** `%LOCALAPPDATA%\AutoOrbs\thumbs\` and `%LOCALAPPDATA%\AutoOrbs\sessions\`.
-- **Upstream Audit:** See [FORK_NOTES.md](./FORK_NOTES.md).
+- **Launch Desktop UI:** `python autoorbs.py` (or `python -m autoorbs`)
+- **Legacy Terminal CLI:** `python autoorbs.py --cli`
+- **Run Tests:** `python -m pytest -v`
+- **Build Standalone `.exe`:** `python build.py` (outputs `dist\AutoOrbs.exe`)
 
-<br/>
+---
 
-## 🚨 Steam Quest Mode
+## Legal Notice & Attribution
 
-Some games use a more advanced detection method. Discord doesn't just check the process name it also verifies that Steam has registered the game as downloading. Standard spoofing doesn't work for those. Steam Quest Mode does.
+> **Educational purposes only.** This software is provided strictly to study how Discord's game detection works. Spoofing game activity may violate Discord's Terms of Service. Users are solely responsible for their own actions; use at your own risk.
 
-### How it works
-
-You search for the game by name directly inside the tool. The tool fetches the game's metadata from the SteamCMD public API install directory, executable path, depot info and retrieves your Steam ID automatically from the Windows registry. It generates a fake `appmanifest_<appid>.acf` file in your `steamapps/` folder, the exact file Steam creates when a download is in progress, with realistic values (`StateFlags 1026`, `LastOwner`, `StagedDepots`, etc.). The fake executable goes directly into `steamapps/common/<game>/`. Discord scans the folder, finds the manifest, sees the process running, and validates the quest. Cleans up after itself when you're done.
-
-**Supported:**
-`Any game requiring a Steam manifest` &nbsp; `Fully automatic, no manual AppID lookup` &nbsp; `Uses your real Steam ID` &nbsp; `Searches demos and full games separately` &nbsp; `Auto-cleanup on exit`
-
-> **Tip:** If a quest targets a demo, search for `"Toxic Commando Demo"` instead of `"Toxic Commando"`. They have different AppIDs and the wrong one won't trigger the quest.
-
-<br/>
-
-## Features
-
-**Automatic Game Detection** pulls the latest detectable game list from Discord's official API. Smart search lets you find games by name or abbreviation PUBG, LoL, CSGO. Auto-launch handles everything in the background.
-
-**Self-Executing Timer & Embedded Config** builds faked game processes (renamed copies of the spoofer executable) that directly run the countdown timer when double-clicked by the user, with custom durations and auto-delete settings embedded directly inside the binary. No console windows are allocated for the faked processes.
-
-**Automatic Self-Destruction (`AUTO_DELETE`)** cleans up all faked executables, parent folders, and generated Steam manifests in the background once the countdown timer finishes.
-
-**Multi-Game Support** lets you run multiple fake processes simultaneously, completing all orb quests at once. Launch a game, press Enter, pick another, repeat. Each process runs independently and Discord sees all of them.
-
-**Backup Database** falls back to a GitHub archive if Discord's API is unavailable, so the tool keeps working even when the primary source is down.
-
-**Manual Mode** supports custom executable names if you need to spoof something not in the database.
-
-**Beautiful Interface** is a colored terminal UI with loading animations, because plain text is boring.
-
-<br/>
-
-## Why this method works
-
-Discord's game detection reads your Windows process list. It sees `TslGame.exe` and assumes you're playing PUBG. There is no technical mechanism in place to verify whether that process is the actual game or a renamed executable. The name is all it checks.
-
-To detect this method, Discord would need kernel-level anti-cheat software comparable to Valorant's Vanguard deep system access, raised privacy concerns, a broken promise of being a lightweight chat app. That is not happening for cosmetic orb quests.
-
-**What this is not:** This tool does not inject code into Discord's console, modify client files, or send fake API requests. Those methods leave traces. Discord can detect when their JavaScript has been tampered with. Our approach leaves Discord's client completely untouched. The tool uses Discord's own public API to fetch the game list. No client modification. No integrity violations.
-
-<br/>
-
-## Requirements
-
-Python 3.7 or higher, Windows only. Internet connection for database fetching. Discord must be running the spoofer only works when Discord is active and scanning processes.
-
-<br/>
-
-## Installation
-
-```bash
-git clone https://github.com/DanielPires2000/orbshacker.git
-cd orbshacker
-pip install -r requirements.txt
-```
-
-<br/>
-
-## Usage
-
-```bash
-python orbshacker.py
-```
-
-Or via the package entry point:
-
-```bash
-python -m orbshacker
-```
-
-### Menu options
-
-`1` Search Discord database by name or abbreviation
-
-`2` Manual mode, enter a custom executable name
-
-`3` Steam special quest mode
-
-`4` Credits and project info
-
-`5` Exit
-
-### Completing all quests in 15 minutes
-
-Launch the tool. Select your first game. After the process is launched, press Enter to return to the main menu. Select another game. Repeat as many times as needed no need to open multiple windows. Every fake process runs in parallel. Discord detects all of them simultaneously. Wait 15 minutes. Close everything when done.
-
-<br/>
-
-## How it works
-
-The tool connects to Discord's official API (`/api/v9/applications/detectable`) to get the live game list. It extracts the exact process name Discord expects for each game. It copies the spoofer executable (or base Python interpreter in source mode) to the configured folder (defaults to `Desktop/Win64/`), renames it to match the game's executable name, and bakes the active configuration directly inside it.
-
-When the faked game executable runs, it acts as a standalone countdown timer with its settings embedded. When the countdown completes, it automatically triggers a background self-destruction script (if `AUTO_DELETE` is enabled) to delete the faked files and empty parent directories.
-
-Steam Quest Mode adds a layer: it generates a fake `appmanifest_<appid>.acf` in `steamapps/` and places the executable in `steamapps/common/<game>/`, satisfying Discord's additional manifest check for games like Marathon or Toxic Commando.
-
-<br/>
-
-## Project Structure
-
-```
-orbshacker/
-├── orbshacker.py          Main entry point
-├── orbshacker/
-│   ├── __init__.py        Version and author metadata
-│   ├── __main__.py        Package entry point, --timer-mode support
-│   ├── config.py          Centralized configuration with settings.py overrides
-│   ├── faker.py           Fake executable creation and launch logic
-│   ├── discord_db.py      Game database loading, search, and selection
-│   ├── steam.py           Steam registry helpers and manifest generation
-│   ├── updater.py         Auto-update from GitHub releases
-│   ├── net.py             HTTP helpers
-│   ├── ui.py              Terminal colors, animations, prompts
-│   └── errors.py          Custom exception hierarchy
-├── tests/                 pytest coverage for pure helpers
-├── settings.py            User-editable configuration
-├── requirements.txt
-└── .github/
-    └── workflows/
-        └── release.yml    PyInstaller build and GitHub Release automation
-```
-
-<br/>
-
-## Configuration
-
-User-editable values live in `settings.py` at the project root. The file is loaded at startup and overrides any default from `orbshacker/config.py`. Runtime preferences and API timeouts go there. The application version comes from the git tag used for the build and is not user-configurable; changing it manually would break update detection.
-
-<br/>
-
-## Auto-updater
-
-When a new version tag is pushed, GitHub Actions builds a standalone Windows executable using PyInstaller and publishes it as a GitHub Release. The tool checks for updates on launch, downloads the new binary, swaps it in place, and restarts automatically. No Python installation needed to run the distributed executable.
-
-<br/>
-
-## Legal Notice
-
-**Educational purposes only. No commercial use.**
-
-This tool is provided strictly for educational and research purposes to study how Discord's game detection system works and to explore process manipulation techniques. Commercial use, distribution, or sale is strictly prohibited.
-
-Users are solely responsible for compliance with all applicable laws, Discord's Terms of Service, and any other relevant agreements. The developers do not condone misuse and are not responsible for any consequences resulting from use of this software. No warranties or guarantees are provided. Use at your own risk.
-
-Misuse of this tool may violate Discord's Terms of Service.
-
-<br/>
-
-## License
-
-GPL v3. Attribution required. Modified versions must also be GPL v3. Source code must be provided with any distribution. Commercial use is strictly prohibited. See [LICENSE](./LICENSE) for full terms.
-
-<br/>
-
-<div align="center">
-
-made with questionable life choices by **Strykey**
-
-<br/>
-
-[![GitHub stars](https://img.shields.io/github/stars/DanielPires2000/orbshacker?style=for-the-badge&color=4ade80&labelColor=1a1a1a)](https://github.com/DanielPires2000/orbshacker/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/DanielPires2000/orbshacker?style=for-the-badge&color=4ade80&labelColor=1a1a1a)](https://github.com/DanielPires2000/orbshacker/network)
-
-<br/>
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:4ade80,40:0d1f0d,100:0a0a0a&height=120&section=footer" width="100%"/>
-
-</div>
+- **License:** [GNU General Public License v3.0](./LICENSE)
+- **Attribution:** Forked from [`strykey/orbshacker`](https://github.com/strykey/orbshacker). See [FORK_NOTES.md](./FORK_NOTES.md) for the architectural diff.
