@@ -35,7 +35,15 @@ No client modification. No code injection. No suspicious network traffic. Just a
 
 > **Educational purposes only.** This tool is provided to study how Discord's game detection system works and to explore process manipulation techniques. Spoofing activity may violate Discord's Terms of Service. Use at your own risk.
 
-### Quick Start (Desktop App)
+### Quick Start (Recommended — Standalone `.exe`)
+
+1. Download **`release/AutoOrbs-win64.zip`** (or build with `python build.py`).
+2. Extract the zip anywhere.
+3. Double-click **`AutoOrbs.exe`** — it opens directly in a native desktop window.
+
+> You can verify the download against `release/SHA256SUMS.txt`.
+
+### Running from Source (Developers)
 
 ```bash
 pip install -r requirements.txt
@@ -45,7 +53,7 @@ python orbshacker.py
 - **Standalone Binary:** Run `python build.py` to build `dist\AutoOrbs.exe`.
 - **Desktop UI (default):** `python orbshacker.py` (opens in a native WebView2 window via `pywebview`).
 - **Legacy CLI:** `python orbshacker.py --cli`
-- **User Config:** `%APPDATA%\AutoOrbs\config.json` (favorites, timer, optional BYO SteamGridDB / IGDB keys).
+- **User Config:** `%APPDATA%\AutoOrbs\config.json` (favorites, 16-minute default timer, optional BYO SteamGridDB / IGDB keys).
 - **Thumbnail Cache & Sessions:** `%LOCALAPPDATA%\AutoOrbs\thumbs\` and `%LOCALAPPDATA%\AutoOrbs\sessions\`.
 - **Upstream Audit:** See [FORK_NOTES.md](./FORK_NOTES.md).
 
