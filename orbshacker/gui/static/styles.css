@@ -163,6 +163,11 @@ html, body {
   border-color: var(--accent-primary);
 }
 
+.topbar-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 #clearSearchBtn {
   position: absolute;
   right: 8px;
