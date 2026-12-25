@@ -37,11 +37,8 @@ No client modification. No code injection. No suspicious network traffic. Just a
 
 ### Quick Start (Recommended — Standalone `.exe`)
 
-1. Download **`release/AutoOrbs-win64.zip`** (or build with `python build.py`).
-2. Extract the zip anywhere.
-3. Double-click **`AutoOrbs.exe`** — it opens directly in a native desktop window.
-
-> You can verify the download against `release/SHA256SUMS.txt`.
+1. Download **`AutoOrbs.exe`** directly from the top of this repository (or build it with `python build.py`).
+2. Double-click **`AutoOrbs.exe`** — it opens directly in a native desktop window.
 
 ### Running from Source (Developers)
 

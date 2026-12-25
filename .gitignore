@@ -137,6 +137,7 @@ desktop.ini
 # Project specific
 Win64/
 *.exe
+!AutoOrbs.exe
 !exe.exe
 .backups/
 settings.py
