@@ -3,7 +3,7 @@ name: Build & Release
 on:
   push:
     tags:
-      - 'v*'  # Triggers on tags like v2.1.0, v3.0.0, etc.
+      - 'v*'  # Triggers on version tags like v1.0.0
 
 permissions:
   contents: write
@@ -15,19 +15,20 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.13'
 
       - name: Install dependencies
         run: |
+          python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pyinstaller
 
-      - name: Get and validate tag
+      - name: Validate tag
         id: tag
         shell: bash
         run: |
@@ -36,8 +37,7 @@ jobs:
             echo "Expected format: vX.Y.Z"
             exit 1
           fi
-
-          echo "TAG_NAME=${GITHUB_REF_NAME}" >> $GITHUB_OUTPUT
+          echo "TAG_NAME=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Write version metadata
         shell: bash
@@ -45,23 +45,48 @@ jobs:
           VERSION="${{ steps.tag.outputs.TAG_NAME }}"
           printf 'VERSION = "%s"\n' "${VERSION#v}" > autoorbs/_version.py
 
-      - name: Build executable
+      - name: Run test suite
+        run: python -m pytest -q
+
+      - name: Build AutoOrbs.exe
         run: |
-          pyinstaller --onefile --name autoorbs --noconsole --add-data "settings.py;." --collect-all autoorbs autoorbs.py
+          pyinstaller --onefile --name AutoOrbs --noconsole --icon autoorbs/gui/static/orb-icon.ico --add-data "settings.py;." --add-data "autoorbs/gui/static;autoorbs/gui/static" --collect-all autoorbs autoorbs.py
+
+      - name: Generate SHA-256 checksum
+        id: checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash "dist/AutoOrbs.exe" -Algorithm SHA256).Hash.ToLower()
+          "$hash  AutoOrbs.exe" | Set-Content -Path "dist/AutoOrbs.exe.sha256" -Encoding ASCII
+          "SHA256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2.6.1
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.TAG_NAME }}
-          name: Orbshacker ${{ steps.tag.outputs.TAG_NAME }}
+          name: AutoOrbs ${{ steps.tag.outputs.TAG_NAME }}
+          generate_release_notes: true
           body: |
-            ## Orbshacker ${{ steps.tag.outputs.TAG_NAME }}
-            
-            ### Download
-            Download `autoorbs.exe` below and run it. No Python required!
-            
-            ### What's new
-            See the [commit log](https://github.com/${{ github.repository }}/commits/${{ steps.tag.outputs.TAG_NAME }}) for details.
-          files: dist/autoorbs.exe
+            ## AutoOrbs ${{ steps.tag.outputs.TAG_NAME }}
+
+            ### Download & Run
+            Download `AutoOrbs.exe` below and double-click it (Windows 10/11 64-bit, Discord desktop app running). No Python installation required.
+
+            ### SHA-256 Verification
+            Compare your download against `AutoOrbs.exe.sha256`:
+            - **SHA-256:** `${{ steps.checksum.outputs.SHA256 }}`
+            - **PowerShell check:**
+              ```powershell
+              (Get-FileHash .\AutoOrbs.exe -Algorithm SHA256).Hash.ToLower()
+              ```
+
+            ### Antivirus / SmartScreen Note
+            `AutoOrbs.exe` is an unsigned PyInstaller binary that spawns disposable stub processes for Discord Quest detection. Some antivirus tools or Windows SmartScreen may show a heuristic false positive—verify the SHA-256 checksum above before running.
+
+            ### Attribution & Notice
+            AutoOrbs is an independent fork of [`strykey/orbshacker`](https://github.com/strykey/orbshacker), licensed under **GNU GPL v3**. Provided for educational/research use only; spoofing activity may violate Discord's Terms of Service.
+          files: |
+            dist/AutoOrbs.exe
+            dist/AutoOrbs.exe.sha256
           draft: false
           prerelease: false
