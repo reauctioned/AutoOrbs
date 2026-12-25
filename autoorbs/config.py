@@ -34,7 +34,7 @@ def _is_faked_game() -> bool:
     """Check if the currently running executable/script is a faked game copy."""
     if getattr(sys, "frozen", False):
         name = Path(sys.executable).name.lower()
-        return name not in ("autoorbs.exe", "autoorbs.exe")
+        return not name.startswith("autoorbs")
     else:
         name = Path(sys.argv[0]).name.lower()
         return name not in ("autoorbs.py", "__main__.py") and "pytest" not in name
