@@ -102,6 +102,7 @@
       : `${timerMins}m quest`;
 
     const badgeText = running ? "RUNNING" : game.is_favorite ? "FAVORITE" : "FEATURED";
+    const badgeClass = running ? "running" : game.is_favorite ? "favorite" : "featured";
     const eyebrow = running ? "ACTIVE ORB" : "DETECTABLE QUEST";
     const desc = game.aliases && game.aliases.length
       ? `Aliases: ${game.aliases.slice(0, 3).join(", ")}`
@@ -113,8 +114,8 @@
       <div class="card-hero skeleton-bg">
         <img class="lazy-img" src="${thumbUrl(game)}" alt="${escapeHtml(game.name)}" loading="lazy" />
         <div class="card-hero-scrim"></div>
-        <span class="card-top-badge ${running ? "running" : ""}">
-          <span class="badge-dot"></span>
+        <span class="card-top-badge ${badgeClass}">
+          ${running ? '<span class="badge-dot"></span>' : ""}
           ${badgeText}
         </span>
         <div class="card-top-actions">

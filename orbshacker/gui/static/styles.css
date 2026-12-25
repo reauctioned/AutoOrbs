@@ -469,6 +469,21 @@ html, body {
   color: var(--text-secondary);
 }
 
+.card-top-badge.featured {
+  background: #FFFFFF;
+  color: #111214;
+  border: none;
+  border-radius: 4px;
+  font-weight: 800;
+  padding: 3px 7px;
+}
+
+.card-top-badge.favorite {
+  background: rgba(17, 18, 20, 0.85);
+  color: var(--status-amber);
+  border-color: rgba(240, 178, 50, 0.35);
+}
+
 .card-top-badge.running {
   background: rgba(17, 18, 20, 0.88);
   color: #6EE7B7;
