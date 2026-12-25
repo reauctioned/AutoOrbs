@@ -55,7 +55,17 @@ def show_console() -> None:
 
 
 if __name__ == "__main__":
-    if is_faked_game() or "--timer-mode" in sys.argv:
+    if "--stub-mode" in sys.argv:
+        from orbshacker.core.stub_window import run_stub_loop
+        try:
+            idx = sys.argv.index("--stub-mode")
+            secs = max(1, int(sys.argv[idx + 1]))
+            title = sys.argv[idx + 2] if len(sys.argv) > idx + 2 else "Game"
+        except (ValueError, IndexError):
+            secs = 900
+            title = "Game"
+        run_stub_loop(secs, title=title)
+    elif is_faked_game() or "--timer-mode" in sys.argv:
         from orbshacker.timer import run_timer
         try:
             idx = sys.argv.index("--timer-mode")
@@ -64,7 +74,7 @@ if __name__ == "__main__":
             from orbshacker import config
             minutes = config.TIMER_MINUTES
         run_timer(minutes)
-    else:
+    elif "--cli" in sys.argv:
         show_console()
         from orbshacker.main import main
         from orbshacker.ui import print_color, Colors
@@ -80,3 +90,6 @@ if __name__ == "__main__":
             traceback.print_exc()
             input("\nPress Enter to exit...")
             sys.exit(1)
+    else:
+        from orbshacker.gui import launch_gui
+        sys.exit(launch_gui(headless_url_only="--headless-url" in sys.argv))

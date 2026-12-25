@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OrbsHacker — Quests</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="app" data-token="__ORBSHACKER_TOKEN__">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span class="brand-title">Quests</span>
+          <span class="brand-sub" id="dbBadge">Loading DB…</span>
+        </div>
+        <button class="status-pill" id="preflightPill" title="Click for preflight diagnostics">
+          <span class="pill-dot"></span>
+          <span id="preflightText">Checking Discord…</span>
+        </button>
+      </div>
+
+      <div class="topbar-search">
+        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Search games, aliases, or .exe (e.g. Valorant, TslGame.exe)…"
+          autocomplete="off"
+        />
+        <button id="clearSearchBtn" class="icon-btn hidden" title="Clear search">✕</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" id="toggleAdvancedBtn" title="Advanced / Override tools">
+          Advanced
+        </button>
+        <button class="btn btn-ghost btn-sm" id="openSettingsBtn" title="Settings & API Keys">
+          Settings
+        </button>
+        <button class="btn btn-ghost btn-sm" id="openAboutBtn" title="About & ToS Notice">
+          About
+        </button>
+      </div>
+    </header>
+
+    <!-- Subtle ToS Notice Banner (dismissible once acknowledged) -->
+    <div id="tosBanner" class="tos-banner hidden">
+      <span>
+        <strong>Notice:</strong> Process spoofing may violate Discord's Terms of Service. Provided for educational/research use only — use at your own risk.
+      </span>
+      <button id="ackTosBtn" class="btn btn-ghost btn-xs">Acknowledge</button>
+    </div>
+
+    <!-- Subtle Active Session Bar -->
+    <section id="activeSessionBar" class="session-bar hidden">
+      <div class="session-bar-header">
+        <div class="session-bar-title">
+          <span class="live-indicator"></span>
+          <span id="activeCountLabel">0 Active Quests</span>
+        </div>
+        <button id="stopAllBtn" class="btn btn-danger btn-xs">Stop All</button>
+      </div>
+      <div id="activeSessionsList" class="session-chips"></div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Search Results View (shown when searching) -->
+      <section id="searchSection" class="quest-section hidden">
+        <div class="section-header">
+          <h2 id="searchHeading">Search Results</h2>
+          <span class="section-meta" id="searchCount"></span>
+        </div>
+        <div id="searchGrid" class="quest-grid"></div>
+      </section>
+
+      <!-- Home Launcher View -->
+      <div id="homeSections">
+        <section id="favoritesSection" class="quest-section hidden">
+          <div class="section-header">
+            <h2>Favorites</h2>
+            <span class="section-meta">One-click pinned quests</span>
+          </div>
+          <div id="favoritesGrid" class="quest-grid"></div>
+        </section>
+
+        <section id="recentSection" class="quest-section hidden">
+          <div class="section-header">
+            <h2>Recently Run</h2>
+            <span class="section-meta">Quick resume</span>
+          </div>
+          <div id="recentGrid" class="quest-grid"></div>
+        </section>
+
+        <section id="featuredSection" class="quest-section">
+          <div class="section-header">
+            <h2>Featured Quests</h2>
+            <span class="section-meta">Popular detectable titles</span>
+          </div>
+          <div id="featuredGrid" class="quest-grid"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Collapsible Advanced / Override Drawer -->
+    <aside id="advancedDrawer" class="drawer hidden">
+      <div class="drawer-header">
+        <div class="drawer-tabs">
+          <button class="tab-btn active" data-tab="override">Exe / Path Override</button>
+          <button class="tab-btn" data-tab="manual">Manual Exe</button>
+          <button class="tab-btn" data-tab="steam">Steam Quest Mode</button>
+          <button class="tab-btn" data-tab="diagnostics">Preflight &amp; Diagnostics</button>
+        </div>
+        <button id="closeDrawerBtn" class="icon-btn" title="Close drawer">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Tab: Override -->
+        <div class="tab-pane active" id="tab-override">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Selected Game</label>
+              <input id="overrideGameLabel" type="text" readonly placeholder="Pick a game card's Override button or search above" />
+              <input id="overrideGameId" type="hidden" />
+            </div>
+            <div class="form-group">
+              <label>Detected Executables</label>
+              <select id="overrideExeSelect">
+                <option value="">-- Select or type custom path --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Custom Executable / Subfolder Path</label>
+              <input id="overrideExeInput" type="text" placeholder="e.g. Binaries/Win64/Game.exe" />
+            </div>
+            <div class="form-group form-actions-inline">
+              <button id="saveOverrideBtn" class="btn btn-secondary btn-sm">Save Override</button>
+              <button id="dryRunOverrideBtn" class="btn btn-ghost btn-sm">Dry-Run</button>
+              <button id="runOverrideBtn" class="btn btn-primary btn-sm">Run with Override</button>
+            </div>
+          </div>
+          <pre id="overrideDiagnosticOut" class="diag-out hidden"></pre>
+        </div>
+
+        <!-- Tab: Manual -->
+        <div class="tab-pane" id="tab-manual">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Executable Name</label>
+              <input id="manualExeInput" type="text" placeholder="e.g. TslGame.exe or Bin/Game.exe" />
+            </div>
+            <div class="form-group">
+              <label>Display Label (optional)</label>
+              <input id="manualLabelInput" type="text" placeholder="e.g. PUBG" />
+            </div>
+            <div class="form-group form-actions-inline">
+              <button id="dryRunManualBtn" class="btn btn-ghost btn-sm">Dry-Run</button>
+              <button id="runManualBtn" class="btn btn-primary btn-sm">Run Manual Exe</button>
+            </div>
+          </div>
+          <pre id="manualDiagnosticOut" class="diag-out hidden"></pre>
+        </div>
+
+        <!-- Tab: Steam Quest Mode -->
+        <div class="tab-pane" id="tab-steam">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Search Steam Store</label>
+              <div class="inline-input-group">
+                <input id="steamSearchInput" type="text" placeholder="e.g. Marathon, Toxic Commando Demo…" />
+                <button id="steamSearchBtn" class="btn btn-secondary btn-sm">Search</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Steam Results</label>
+              <select id="steamResultsSelect">
+                <option value="">-- Search Steam first --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Optional Exe Override</label>
+              <input id="steamOverrideInput" type="text" placeholder="Leave blank for auto-detected exe" />
+            </div>
+            <div class="form-group form-actions-inline">
+              <button id="dryRunSteamBtn" class="btn btn-ghost btn-sm">Dry-Run</button>
+              <button id="runSteamBtn" class="btn btn-primary btn-sm">Run Steam Quest</button>
+            </div>
+          </div>
+          <pre id="steamDiagnosticOut" class="diag-out hidden"></pre>
+        </div>
+
+        <!-- Tab: Diagnostics -->
+        <div class="tab-pane" id="tab-diagnostics">
+          <div class="diag-toolbar">
+            <button id="refreshPreflightBtn" class="btn btn-secondary btn-sm">Re-run Preflight Checks</button>
+          </div>
+          <div id="preflightChecksList" class="checks-list"></div>
+          <pre id="orphanReportOut" class="diag-out"></pre>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal-backdrop hidden">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>Settings</h3>
+          <button class="icon-btn close-modal" data-modal="settingsModal">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Default Quest Timer (minutes)</label>
+            <input id="cfgTimerMinutes" type="number" min="1" max="240" value="15" />
+          </div>
+          <div class="form-group checkbox-row">
+            <input id="cfgAutoCleanup" type="checkbox" checked />
+            <label for="cfgAutoCleanup">Automatically clean up session files &amp; orphan artifacts</label>
+          </div>
+          <hr class="divider" />
+          <div class="section-subtitle">Optional Thumbnail Providers (BYO Keys)</div>
+          <p class="help-text">
+            Discord detectable game art is used first. Provide your own keys below (stored locally in <code>%APPDATA%\OrbsHacker\config.json</code>) for SteamGridDB or IGDB fallback.
+          </p>
+          <div class="form-group">
+            <label>SteamGridDB API Key</label>
+            <input id="cfgSgdbKey" type="password" placeholder="Optional Bearer API Key" />
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>IGDB (Twitch) Client ID</label>
+              <input id="cfgIgdbId" type="password" placeholder="Optional Client ID" />
+            </div>
+            <div class="form-group">
+              <label>IGDB (Twitch) Client Secret</label>
+              <input id="cfgIgdbSecret" type="password" placeholder="Optional Client Secret" />
+            </div>
+          </div>
+          <hr class="divider" />
+          <div class="cache-row">
+            <span id="thumbCacheInfo" class="help-text">Cache: 0 entries</span>
+            <button id="clearThumbCacheBtn" class="btn btn-ghost btn-xs">Clear Thumbnail Cache</button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost btn-sm close-modal" data-modal="settingsModal">Cancel</button>
+          <button id="saveSettingsBtn" class="btn btn-primary btn-sm">Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- About & Legal Modal -->
+    <div id="aboutModal" class="modal-backdrop hidden">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>About OrbsHacker</h3>
+          <button class="icon-btn close-modal" data-modal="aboutModal">✕</button>
+        </div>
+        <div class="modal-body">
+          <p><strong>OrbsHacker UI</strong> <span id="aboutVersion" class="muted"></span></p>
+          <p class="help-text">
+            Desktop fork/upgrade of <a href="https://github.com/strykey/orbshacker" target="_blank" rel="noreferrer">strykey/orbshacker</a>, licensed under <strong>GNU GPL v3</strong>.
+          </p>
+          <div class="notice-box">
+            <strong>Terms of Service &amp; Educational Notice</strong><br />
+            This software is provided strictly for educational and research purposes to study Discord's game detection. Spoofing game activity may violate Discord's Terms of Service. Use at your own risk.
+          </div>
+          <div class="update-box">
+            <button id="checkUpdatesBtn" class="btn btn-secondary btn-sm">Check for Updates</button>
+            <span id="updateStatusText" class="help-text"></span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary btn-sm close-modal" data-modal="aboutModal">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

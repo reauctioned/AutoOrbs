@@ -3,6 +3,7 @@ path_utils.py – Path and filename sanitization for Windows compatibility.
 """
 
 import re
+from pathlib import Path
 
 # Illegal characters paths:
 # < > : " / \ | ? * and ASCII control characters (0-31)
@@ -61,3 +62,17 @@ def sanitize_relative_path(path_str: str, replacement: str = "") -> str:
         return "unnamed"
 
     return "/".join(cleaned_segments)
+
+
+def validate_scoped_path(target: Path, allowed_root: Path) -> Path:
+    """Ensure *target* resolves strictly inside *allowed_root*.
+
+    Raises ValueError if *target* escapes *allowed_root* or equals *allowed_root* itself.
+    """
+    root_res = Path(allowed_root).resolve()
+    target_res = Path(target).resolve()
+    if target_res == root_res:
+        raise ValueError(f"Path '{target_res}' must be inside '{root_res}', not the root itself.")
+    if not target_res.is_relative_to(root_res):
+        raise ValueError(f"Path '{target_res}' escapes allowed root '{root_res}'.")
+    return target_res

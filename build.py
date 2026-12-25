@@ -41,25 +41,19 @@ def main():
     print(f"[*] Baking version into: {version_file}")
     version_file.write_text(f'VERSION = "{version}"\n', encoding="utf-8")
 
-    # 3. Find PyInstaller executable in current venv if possible
-    pyinstaller_bin = Path(sys.executable).parent / "pyinstaller"
-    pyinstaller_exe = pyinstaller_bin.with_suffix(".exe")
-    if pyinstaller_exe.exists():
-        pyinstaller_cmd = str(pyinstaller_exe)
-    elif pyinstaller_bin.exists():
-        pyinstaller_cmd = str(pyinstaller_bin)
-    else:
-        pyinstaller_cmd = "pyinstaller"  # fallback to PATH
-
-    # 4. Build command line
+    # 3. Build command line using current Python interpreter's PyInstaller module
     cmd = [
-        pyinstaller_cmd,
+        sys.executable,
+        "-m",
+        "PyInstaller",
         "--onefile",
         "--name",
         "orbshacker",
         "--noconsole",
         "--add-data",
         "settings.py;.",
+        "--add-data",
+        "orbshacker/gui/static;orbshacker/gui/static",
         "--collect-all",
         "orbshacker",
         "orbshacker.py",

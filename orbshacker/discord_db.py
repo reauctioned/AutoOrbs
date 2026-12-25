@@ -24,6 +24,9 @@ class ExecutableEntry(TypedDict, total=False):
 class GameRecord(TypedDict, total=False):
     id: str
     name: str
+    icon: str | None
+    cover_image: str | None
+    splash: str | None
     aliases: list[str]
     executables: list[ExecutableEntry]
 
@@ -31,61 +34,76 @@ class GameRecord(TypedDict, total=False):
 class DiscordGamesDB:
     """Loads and searches the Discord-detectable games database."""
 
-    def __init__(self):
+    def __init__(self, quiet: bool = False):
         self.games: list[GameRecord] = []
         self.source: str | None = None
+        self._quiet = quiet
         self._load()
+
+    def _log(self, msg: str, color: str = Colors.GRAY, bold: bool = False) -> None:
+        if not self._quiet:
+            print_color(msg, color, bold=bold)
 
     def _load(self):
         """Load games from Discord API or GitHub backup."""
-        print_color("\n[*] Loading games database...", Colors.YELLOW)
+        self._log("\n[*] Loading games database...", Colors.YELLOW)
         if self._load_from_discord_api():
             return
-        print_color("[!] Discord API unavailable, using GitHub backup...", Colors.YELLOW)
+        self._log("[!] Discord API unavailable, using GitHub backup...", Colors.YELLOW)
         if self._load_from_github():
             return
         raise DatabaseLoadError("Could not load games database from any source.")
 
     def _load_from_discord_api(self) -> bool:
         try:
-            loading_animation("Connecting to Discord API", 1.0)
+            if not self._quiet:
+                loading_animation("Connecting to Discord API", 1.0)
             self.games = fetch_json(config.DISCORD_API_URL, headers=config.DISCORD_HEADERS)
             self.source = "Discord Official API"
-            print_color(f"[OK] Loaded {len(self.games)} games from Discord API", Colors.GREEN, bold=True)
-            print_color("[*] Using LIVE database (fresh from Discord's servers)", Colors.CYAN)
+            self._log(f"[OK] Loaded {len(self.games)} games from Discord API", Colors.GREEN, bold=True)
+            self._log("[*] Using LIVE database (fresh from Discord's servers)", Colors.CYAN)
             return True
         except NetworkError as e:
-            print_color(f"[!] Discord API error: {e}", Colors.YELLOW)
+            self._log(f"[!] Discord API error: {e}", Colors.YELLOW)
             return False
 
     def _load_from_github(self) -> bool:
         try:
-            loading_animation("Fetching GitHub backup", 1.0)
+            if not self._quiet:
+                loading_animation("Fetching GitHub backup", 1.0)
             self.games = fetch_json(config.GITHUB_BACKUP_URL, timeout=config.REQUEST_TIMEOUT_LONG)
             self.source = "GitHub Backup"
-            print_color(f"[OK] Loaded {len(self.games)} games from GitHub", Colors.GREEN, bold=True)
+            self._log(f"[OK] Loaded {len(self.games)} games from GitHub", Colors.GREEN, bold=True)
             return True
         except NetworkError as e:
-            print_color(f"[ERROR] GitHub backup failed: {e}", Colors.RED)
+            self._log(f"[ERROR] GitHub backup failed: {e}", Colors.RED)
             return False
 
-    def search_games(self, query: str) -> list[GameRecord]:
-        """Search for games by name or alias, returning up to MAX_SEARCH_RESULTS matches."""
-        query_lower = query.lower()
+    def search_games(self, query: str, limit: int | None = None) -> list[GameRecord]:
+        """Search for games by name, alias, or executable, returning up to *limit* matches."""
+        query_lower = query.lower().strip()
+        max_results = limit if limit is not None else config.MAX_SEARCH_RESULTS
+        if not query_lower:
+            return self.games[:max_results]
         exact: dict[str, GameRecord] = {}
         partial: dict[str, GameRecord] = {}
         for game in self.games:
             game_id = game.get('id', '')
             name = game.get('name', '').lower()
             aliases = [a.lower() for a in game.get('aliases', [])]
+            exe_names = [e.get('name', '').lower() for e in game.get('executables', []) if e.get('os') == 'win32']
             if query_lower == name or query_lower in aliases:
                 if game_id:
                     exact.setdefault(game_id, game)
-            elif query_lower in name or any(query_lower in a for a in aliases):
+            elif (
+                query_lower in name
+                or any(query_lower in a for a in aliases)
+                or any(query_lower in ex for ex in exe_names)
+            ):
                 if game_id:
                     partial.setdefault(game_id, game)
         merged = list(exact.values()) + [g for g in partial.values() if g.get('id') not in exact]
-        return merged[:config.MAX_SEARCH_RESULTS]
+        return merged[:max_results]
 
     # ── executable helpers ────────────────────────────────────────────────────
     _SKIP_EXE_PATTERNS = [

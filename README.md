@@ -27,11 +27,26 @@
 
 ## What is this
 
-orbshacker is a Windows tool that creates fake game processes for Discord Orb quests without installing the actual games. It reads Discord's own public API to get the exact process names Discord expects, copies a base executable, renames it, and launches it in the background. Discord scans your process list, sees what it's looking for, and marks the quest as active.
+`orbshacker-ui` is a desktop-first fork and upgrade of [`strykey/orbshacker`](https://github.com/strykey/orbshacker) (GPL v3). It features a **Discord Quest-inspired desktop UI** with a **one-click `Run` / `Stop` flow**, instant search, local thumbnail caching, crash-safe PID & artifact orphan reaping, and `%APPDATA%\OrbsHacker\config.json` storage.
+
+It reads Discord's own public API to get the exact process names Discord expects, copies a minimal disposable stub binary into a scoped session folder under `%LOCALAPPDATA%\OrbsHacker\sessions\`, and launches it in the background. Discord scans your process list, sees what it's looking for, and marks the quest as active.
 
 No client modification. No code injection. No suspicious network traffic. Just a process name sitting in your task list, which is all Discord ever checks.
 
-> **Educational purposes only.** This tool is provided to study how Discord's game detection system works and to explore process manipulation techniques. Use at your own risk and in compliance with all applicable terms of service.
+> **Educational purposes only.** This tool is provided to study how Discord's game detection system works and to explore process manipulation techniques. Spoofing activity may violate Discord's Terms of Service. Use at your own risk.
+
+### Quick Start (Desktop App)
+
+```bash
+pip install -r requirements.txt
+python orbshacker.py
+```
+
+- **Desktop UI (default):** `python orbshacker.py` (opens via `pywebview` if installed, or Microsoft Edge / Chrome `--app` window).
+- **Legacy CLI:** `python orbshacker.py --cli`
+- **User Config:** `%APPDATA%\OrbsHacker\config.json` (favorites, timer, optional BYO SteamGridDB / IGDB keys).
+- **Thumbnail Cache & Sessions:** `%LOCALAPPDATA%\OrbsHacker\thumbs\` and `%LOCALAPPDATA%\OrbsHacker\sessions\`.
+- **Upstream Audit:** See [FORK_NOTES.md](./FORK_NOTES.md).
 
 <br/>
 
