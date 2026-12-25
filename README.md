@@ -2,9 +2,9 @@
 
 <img src="./autoorbs/gui/static/orb-icon.png" alt="AutoOrbs" width="84" height="84" />
 
-# AutoOrbs
+# AutoOrbs — Discord Quests Launcher & Orb Spoofer
 
-**One-click Discord Quests desktop launcher for Windows.**  
+**One-click Discord Quest spoofer and game activity launcher for Windows.**  
 *Complete Discord Orb quests in a clean, Discord-native desktop UI — no 100GB game downloads, no terminal menus, no 99% timer stalls.*
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-111214?style=flat-square&logo=windows&logoColor=white)](./AutoOrbs.exe)
@@ -17,7 +17,7 @@
 
 ## Why AutoOrbs?
 
-AutoOrbs turns Discord Quest spoofing into a **zero-friction, one-click desktop experience** designed to look and feel like Discord's own Quests tab:
+AutoOrbs turns **Discord Quest** and **Discord Orbs** completion into a **zero-friction, one-click Windows desktop app** designed to look and feel like Discord's own Quests tab:
 
 - **One-Click From Launch to Running:** Download [`AutoOrbs.exe`](./AutoOrbs.exe), double-click it, and hit **Run** on any game. No typing commands, no picking folders, and no manual `.exe` building.
 - **16-Minute Smart Timer (Never Stuck at 99%):** Standard 15-minute timers frequently stop at 98–99% due to Discord's process-polling interval. AutoOrbs runs for **16 minutes** by default so quests reliably hit 100%.
