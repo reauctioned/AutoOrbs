@@ -60,25 +60,94 @@ def is_pid_alive(pid: int) -> bool:
             return False
 
 
-def terminate_pid(pid: int, wait_seconds: float = 1.0) -> bool:
-    """Terminate a process by PID cleanly, then force-kill if still alive."""
+def _get_child_pids_windows(root_pid: int) -> list[int]:
+    """Return all descendant PIDs of *root_pid* (children-first order) on Windows."""
+    if sys.platform != "win32":
+        return []
+
+    TH32CS_SNAPPROCESS = 0x00000002
+    INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
+
+    class PROCESSENTRY32W(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", ctypes.c_ulong),
+            ("cntUsage", ctypes.c_ulong),
+            ("th32ProcessID", ctypes.c_ulong),
+            ("th32DefaultHeapID", ctypes.POINTER(ctypes.c_ulong)),
+            ("th32ModuleID", ctypes.c_ulong),
+            ("cntThreads", ctypes.c_ulong),
+            ("th32ParentProcessID", ctypes.c_ulong),
+            ("pcPriClassBase", ctypes.c_long),
+            ("dwFlags", ctypes.c_ulong),
+            ("szExeFile", ctypes.c_wchar * 260),
+        ]
+
+    children_map: dict[int, list[int]] = {}
+    kernel32 = ctypes.windll.kernel32
+    snap = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+    if snap == INVALID_HANDLE_VALUE:
+        return []
+
+    try:
+        entry = PROCESSENTRY32W()
+        entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+        if kernel32.Process32FirstW(snap, ctypes.byref(entry)):
+            while True:
+                children_map.setdefault(int(entry.th32ParentProcessID), []).append(
+                    int(entry.th32ProcessID)
+                )
+                if not kernel32.Process32NextW(snap, ctypes.byref(entry)):
+                    break
+    finally:
+        kernel32.CloseHandle(snap)
+
+    # BFS to collect descendants, then reverse so deepest children are terminated first
+    descendants: list[int] = []
+    queue = [int(root_pid)]
+    visited = {int(root_pid)}
+    while queue:
+        cur = queue.pop(0)
+        for child in children_map.get(cur, []):
+            if child not in visited:
+                visited.add(child)
+                descendants.append(child)
+                queue.append(child)
+    descendants.reverse()
+    return descendants
+
+
+def _terminate_single_pid_windows(pid: int, wait_seconds: float = 1.0) -> bool:
     if not is_pid_alive(pid):
+        return True
+    PROCESS_TERMINATE = 0x0001
+    SYNCHRONIZE = 0x00100000
+    handle = ctypes.windll.kernel32.OpenProcess(
+        PROCESS_TERMINATE | SYNCHRONIZE, False, int(pid)
+    )
+    if not handle:
+        return not is_pid_alive(pid)
+    try:
+        ctypes.windll.kernel32.TerminateProcess(handle, 1)
+        ctypes.windll.kernel32.WaitForSingleObject(handle, int(wait_seconds * 1000))
+    finally:
+        ctypes.windll.kernel32.CloseHandle(handle)
+    return not is_pid_alive(pid)
+
+
+def terminate_pid(pid: int, wait_seconds: float = 1.5) -> bool:
+    """Terminate a process and its descendant process tree (e.g. PyInstaller --onefile children)."""
+    if not pid or pid <= 0:
         return True
 
     if sys.platform == "win32":
-        PROCESS_TERMINATE = 0x0001
-        SYNCHRONIZE = 0x00100000
-        handle = ctypes.windll.kernel32.OpenProcess(
-            PROCESS_TERMINATE | SYNCHRONIZE, False, int(pid)
-        )
-        if not handle:
-            return not is_pid_alive(pid)
-        try:
-            ctypes.windll.kernel32.TerminateProcess(handle, 1)
-            ctypes.windll.kernel32.WaitForSingleObject(handle, int(wait_seconds * 1000))
-        finally:
-            ctypes.windll.kernel32.CloseHandle(handle)
-        return not is_pid_alive(pid)
+        descendants = _get_child_pids_windows(pid)
+        for child_pid in descendants:
+            _terminate_single_pid_windows(child_pid, wait_seconds=0.5)
+        ok = _terminate_single_pid_windows(pid, wait_seconds=wait_seconds)
+        # Re-check any late-spawned children
+        for child_pid in _get_child_pids_windows(pid):
+            _terminate_single_pid_windows(child_pid, wait_seconds=0.5)
+        return ok and not is_pid_alive(pid)
     else:
         import signal
         try:

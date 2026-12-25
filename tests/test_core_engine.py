@@ -11,7 +11,7 @@ import pytest
 
 from orbshacker.core.config_store import ConfigStore
 from orbshacker.core.engine import OrbsHackerEngine
-from orbshacker.core.manifest import ManifestStore
+from orbshacker.core.manifest import ManifestStore, is_pid_alive, terminate_pid
 from orbshacker.core.runner import SessionRunner
 from orbshacker.core.thumbnails import (
     ThumbnailService,
@@ -128,6 +128,41 @@ class TestSessionRunner:
         assert stopped["stopped"] is True
         assert not Path(res["exe_path"]).exists()
         assert runner.list_sessions() == []
+
+    def test_terminate_pid_kills_process_tree(self, tmp_path: Path):
+        import subprocess
+        import sys
+        import time
+
+        pid_file = tmp_path / "child.pid"
+        code = (
+            "import subprocess, sys, time; "
+            f"c = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'], "
+            "stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); "
+            f"open(r'{pid_file}', 'w').write(str(c.pid)); "
+            "time.sleep(30)"
+        )
+        parent = subprocess.Popen(
+            [sys.executable, "-c", code],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            deadline = time.time() + 5
+            while not pid_file.exists() and time.time() < deadline:
+                time.sleep(0.05)
+            child_pid = int(pid_file.read_text().strip())
+            time.sleep(0.2)
+            assert is_pid_alive(parent.pid)
+            assert is_pid_alive(child_pid)
+
+            assert terminate_pid(parent.pid) is True
+            assert not is_pid_alive(parent.pid)
+            assert not is_pid_alive(child_pid)
+        finally:
+            if is_pid_alive(parent.pid):
+                parent.kill()
 
 
 class TestThumbnails:
