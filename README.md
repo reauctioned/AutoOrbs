@@ -7,9 +7,11 @@
 **One-click Discord Quest spoofer and game activity launcher for Windows.**  
 *Complete Discord Orb quests in a clean, Discord-native desktop UI — no 100GB game downloads, no terminal menus, no 99% timer stalls.*
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-111214?style=flat-square&logo=windows&logoColor=white)](./AutoOrbs.exe)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-111214?style=flat-square&logo=windows&logoColor=white)](https://github.com/reauctioned/AutoOrbs/raw/main/AutoOrbs.exe)
 [![License](https://img.shields.io/badge/License-GPL%20v3-5865F2?style=flat-square)](./LICENSE)
-[![Download](https://img.shields.io/badge/Download-AutoOrbs.exe-23A55A?style=flat-square)](./AutoOrbs.exe)
+[![Download](https://img.shields.io/badge/Download-AutoOrbs.exe-23A55A?style=flat-square)](https://github.com/reauctioned/AutoOrbs/raw/main/AutoOrbs.exe)
+
+**Download here -> [AutoOrbs.exe](https://github.com/reauctioned/AutoOrbs/raw/main/AutoOrbs.exe)** *(Windows 10/11 64-bit, standalone `.exe`)*
 
 </div>
 
@@ -56,7 +58,7 @@ AutoOrbs turns **Discord Quest** and **Discord Orbs** completion into a **zero-f
 
 **Requirements:** Windows 10 or 11 (64-bit) + **Discord Desktop App** running. *(No Python installation required.)*
 
-1. **Download** [`AutoOrbs.exe`](./AutoOrbs.exe) directly from the top of this repository.
+1. **Download here -> [AutoOrbs.exe](https://github.com/reauctioned/AutoOrbs/raw/main/AutoOrbs.exe)** (direct standalone download, or see [Releases](https://github.com/reauctioned/AutoOrbs/releases)).
 2. **Launch** `AutoOrbs.exe` *(if Windows SmartScreen prompts, click **More info → Run anyway**)*.
 3. **Prepare Discord:**
    - Accept your Quest inside Discord first.
