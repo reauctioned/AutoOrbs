@@ -80,9 +80,15 @@
         <button class="filter-pill" data-filter="detected">Detected</button>
       </div>
 
-      <div class="view-toggle" role="group" aria-label="Card layout">
-        <button class="view-btn active" id="viewRichBtn" title="Rich Quest Cards">Rich Cards</button>
-        <button class="view-btn" id="viewCompactBtn" title="Compact Orb Grid">Orb Grid</button>
+      <div class="toolbar-right">
+        <select id="regionFilter" class="toolbar-select" title="Filter quests by region">
+          <option value="ALL">All Regions</option>
+          <option value="GLOBAL">Global</option>
+        </select>
+        <div class="view-toggle" role="group" aria-label="Card layout">
+          <button class="view-btn active" id="viewRichBtn" title="Rich Quest Cards">Rich Cards</button>
+          <button class="view-btn" id="viewCompactBtn" title="Compact Orb Grid">Orb Grid</button>
+        </div>
       </div>
     </div>
 

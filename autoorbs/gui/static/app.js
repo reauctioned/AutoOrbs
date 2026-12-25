@@ -3,13 +3,14 @@
   const API_TOKEN = appEl.dataset.token || "";
 
   const state = {
-    home: { favorites: [], recent: [], featured: [] },
+    home: { favorites: [], recent: [], featured: [], regions: [] },
     searchResults: [],
     searchQuery: "",
     sessions: [],
     config: {},
     preflight: null,
     filter: "all",     // "all" | "favorites" | "running" | "detected"
+    region: "ALL",     // "ALL" | "GLOBAL" | "<COUNTRY_CODE>"
     viewMode: "rich",  // "rich" | "compact"
   };
 
@@ -69,11 +70,26 @@
     return state.sessions.find((s) => s.game_id === gameId);
   }
 
+  function matchesRegion(game) {
+    if (state.region === "ALL") return true;
+    if (!game.is_live_quest) return true;
+    const exc = game.excluded_regions || [];
+    const inc = game.regions || [];
+    if (state.region === "GLOBAL") {
+      return Boolean(game.is_global && exc.length === 0);
+    }
+    if (game.is_global) {
+      return !exc.includes(state.region);
+    }
+    return inc.includes(state.region);
+  }
+
   function applyFilter(games) {
-    if (state.filter === "favorites") return games.filter((g) => g.is_favorite);
-    if (state.filter === "running") return games.filter((g) => Boolean(activeSessionForGame(g.id)));
-    if (state.filter === "detected") return games.filter((g) => Boolean(g.effective_exe));
-    return games;
+    let out = games.filter(matchesRegion);
+    if (state.filter === "favorites") out = out.filter((g) => g.is_favorite);
+    else if (state.filter === "running") out = out.filter((g) => Boolean(activeSessionForGame(g.id)));
+    else if (state.filter === "detected") out = out.filter((g) => Boolean(g.effective_exe));
+    return out;
   }
 
   function wireImageFade(imgEl) {
@@ -104,7 +120,11 @@
 
     const badgeText = running ? "RUNNING" : game.is_favorite ? "FAVORITE" : game.is_live_quest ? "ACTIVE QUEST" : "FEATURED";
     const badgeClass = running ? "running" : game.is_favorite ? "favorite" : "featured";
-    const eyebrow = running ? "ACTIVE ORB" : game.is_live_quest ? "LIVE DISCORD QUEST" : "DETECTABLE QUEST";
+    const eyebrow = running
+      ? "ACTIVE ORB"
+      : game.is_live_quest
+      ? (game.region_label ? `LIVE QUEST · ${game.region_label}` : "LIVE DISCORD QUEST")
+      : "DETECTABLE QUEST";
     const desc = game.quest_name && game.quest_name !== game.name
       ? `Quest: ${game.quest_name}`
       : game.aliases && game.aliases.length
@@ -248,8 +268,23 @@
     return filtered.length;
   }
 
+  function populateRegionSelect(regions) {
+    const sel = $("regionFilter");
+    const current = state.region;
+    sel.innerHTML = `<option value="ALL">All Regions</option><option value="GLOBAL">Global</option>`;
+    (regions || []).forEach((code) => {
+      const opt = document.createElement("option");
+      opt.value = code;
+      opt.textContent = code;
+      sel.appendChild(opt);
+    });
+    sel.value = [...sel.options].some((o) => o.value === current) ? current : "ALL";
+    state.region = sel.value;
+  }
+
   function renderHome() {
-    const { favorites, recent, featured, live_quests_count } = state.home;
+    const { favorites, recent, featured, live_quests_count, regions } = state.home;
+    populateRegionSelect(regions);
     const favCount = renderGrid("favoritesGrid", favorites);
     const recCount = renderGrid("recentGrid", recent);
     renderGrid("featuredGrid", featured);
@@ -393,6 +428,12 @@
   }
 
   // Filters & View Toggle
+  $("regionFilter").addEventListener("change", (e) => {
+    state.region = e.target.value;
+    renderHome();
+    renderSearch();
+  });
+
   document.querySelectorAll(".filter-pill").forEach((pill) => {
     pill.addEventListener("click", () => {
       state.filter = pill.dataset.filter;

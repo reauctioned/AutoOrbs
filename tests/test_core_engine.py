@@ -256,11 +256,40 @@ class TestQuestsFeed:
                 },
             },
         ]
-        parsed = parse_active_desktop_quests(raw, now=now)
+        regions_payload = {
+            "quests": [
+                {"id": "q_live_us", "is_global": False, "regions": {"include": ["US"], "exclude": []}},
+                {"id": "q_live_eu", "is_global": False, "regions": {"include": ["DE"], "exclude": []}},
+            ]
+        }
+        parsed = parse_active_desktop_quests(raw, regions_payload=regions_payload, now=now)
         assert len(parsed) == 1
         assert parsed[0]["app_name"] == "Petite Planet"
         assert parsed[0]["quest_name"] == "Petite Planet Winter Quest"
         assert parsed[0]["expires_label"].startswith("Ends ")
+        assert parsed[0]["regions"] == ["DE", "US"]
+        assert parsed[0]["region_label"] == "DE, US"
+
+    def test_global_except_region_label(self):
+        from datetime import datetime, timezone
+        from autoorbs.core.quests_feed import parse_active_desktop_quests
+        now = datetime(2026, 12, 25, 12, 0, tzinfo=timezone.utc)
+        raw = [{
+            "id": "q_ex",
+            "config": {
+                "expires_at": "2026-12-30T00:00:00+00:00",
+                "application": {"id": "9", "name": "Global Game"},
+                "task_config_v2": {"tasks": {"PLAY_ON_DESKTOP": {"target": 900}}},
+            },
+        }]
+        regions_payload = {
+            "quests": [
+                {"id": "q_ex", "is_global": True, "regions": {"include": [], "exclude": ["RU", "BY"]}},
+            ]
+        }
+        parsed = parse_active_desktop_quests(raw, regions_payload=regions_payload, now=now)
+        assert parsed[0]["region_label"] == "GLOBAL EXCEPT BY, RU"
+        assert parsed[0]["excluded_regions"] == ["BY", "RU"]
 
 
 class TestGuiServer:

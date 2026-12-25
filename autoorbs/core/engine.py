@@ -155,11 +155,14 @@ class AutoOrbsEngine:
         live_quests = self.quests_feed.get_active_quests()
         live_by_gid: dict[str, dict[str, Any]] = {}
         featured: list[dict[str, Any]] = []
+        all_regions: set[str] = set()
         fav_ids = self.config_store.get("favorites", []) or []
         recent_ids = self.config_store.get("recent_games", []) or []
         seen_featured_ids = set(fav_ids)
 
         for q in live_quests:
+            for reg in q.get("regions", []):
+                all_regions.add(reg)
             matched = self._resolve_live_quest_game(q)
             if not matched:
                 continue
@@ -170,6 +173,10 @@ class AutoOrbsEngine:
                 "quest_name": q["quest_name"],
                 "expires_at": q["expires_at"],
                 "expires_label": q["expires_label"],
+                "is_global": q.get("is_global", False),
+                "regions": q.get("regions", []),
+                "excluded_regions": q.get("excluded_regions", []),
+                "region_label": q.get("region_label", ""),
                 "is_live_quest": True,
             }
             live_by_gid.setdefault(gid, quest_meta)
@@ -213,6 +220,7 @@ class AutoOrbsEngine:
             "recent": recent,
             "featured": featured,
             "live_quests_count": len(live_quests),
+            "regions": sorted(all_regions),
         }
 
     def search(self, query: str, limit: int = 36) -> list[dict[str, Any]]:
