@@ -201,7 +201,7 @@ class OrbsHackerEngine:
                 "Open Advanced / Override to specify an executable name."
             )
 
-        minutes = int(duration_minutes or self.config_store.get("timer_minutes", 15))
+        minutes = int(duration_minutes or self.config_store.get("timer_minutes", 16))
         result = self.runner.prepare_and_launch(
             game_id=game_id,
             game_name=game_name,
@@ -223,7 +223,7 @@ class OrbsHackerEngine:
         clean = sanitize_relative_path(exe_name)
         if not clean or clean == "unnamed":
             raise ValueError("Please provide a valid executable name (e.g. Game.exe).")
-        minutes = int(duration_minutes or self.config_store.get("timer_minutes", 15))
+        minutes = int(duration_minutes or self.config_store.get("timer_minutes", 16))
         return self.runner.prepare_and_launch(
             game_id=f"manual:{clean.lower()}",
             game_name=label or clean.split("/")[-1],
@@ -254,7 +254,7 @@ class OrbsHackerEngine:
         installdir = sanitize_path_segment(info["installdir"])
         steam_common = steam_path / "steamapps" / "common" / installdir
         acf_path = steam_path / "steamapps" / f"appmanifest_{int(appid)}.acf"
-        minutes = int(duration_minutes or self.config_store.get("timer_minutes", 15))
+        minutes = int(duration_minutes or self.config_store.get("timer_minutes", 16))
 
         if dry_run:
             return self.runner.prepare_and_launch(

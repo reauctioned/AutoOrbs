@@ -42,7 +42,7 @@ def get_localappdata_dir(app_name: str = APP_NAME) -> Path:
 
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "timer_minutes": 15,
+    "timer_minutes": 16,
     "auto_cleanup": True,
     "favorites": [],
     "recent_games": [],

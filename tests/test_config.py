@@ -54,7 +54,7 @@ def test_load_settings_frozen_creates_json_and_loads(tmp_path):
         # Verify it loaded the dictionary correctly
         assert isinstance(settings, dict)
         assert settings.get("CHOSEN_FOLDER") == expected_desktop
-        assert settings.get("TIMER_MINUTES") == 15
+        assert settings.get("TIMER_MINUTES") == 16
 
 
 def test_load_settings_frozen_existing_json(tmp_path):

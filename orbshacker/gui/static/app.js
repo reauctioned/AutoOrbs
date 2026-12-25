@@ -96,7 +96,7 @@
     const session = activeSessionForGame(game.id);
     const running = Boolean(session);
     const exeText = game.effective_exe || "No Windows .exe detected";
-    const timerMins = state.config.timer_minutes || 15;
+    const timerMins = state.config.timer_minutes || 16;
     const timerLabel = running
       ? `${formatDuration(session.elapsed_seconds)} / ${formatDuration(session.duration_seconds)}`
       : `${timerMins}m quest`;
@@ -350,7 +350,7 @@
   function applyConfigToUi(cfg) {
     state.config = cfg || {};
     $("tosBanner").classList.toggle("hidden", Boolean(cfg.tos_acknowledged));
-    $("cfgTimerMinutes").value = cfg.timer_minutes || 15;
+    $("cfgTimerMinutes").value = cfg.timer_minutes || 16;
     $("cfgAutoCleanup").checked = cfg.auto_cleanup !== false;
     $("cfgSgdbKey").value = cfg.steamgriddb_api_key || "";
     $("cfgIgdbId").value = cfg.igdb_client_id || "";

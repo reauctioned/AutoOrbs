@@ -128,7 +128,7 @@ class SessionRunner:
         game_id: str,
         game_name: str,
         relative_exe: str,
-        duration_minutes: int = 15,
+        duration_minutes: int = 16,
         steam_common_dir: Path | None = None,
         steam_manifest_path: Path | None = None,
         dry_run: bool = False,
