@@ -16,6 +16,7 @@ from ..path_utils import sanitize_path_segment, sanitize_relative_path
 from .config_store import ConfigStore
 from .manifest import ManifestStore
 from .preflight import run_preflight
+from .quests_feed import QuestsFeedService
 from .runner import SessionRunner
 from .thumbnails import ThumbnailService
 
@@ -46,11 +47,13 @@ class AutoOrbsEngine:
         sessions_root: Path | None = None,
         thumbs_dir: Path | None = None,
         db: DiscordGamesDB | None = None,
+        quests_feed: QuestsFeedService | None = None,
     ):
         self.config_store = config_store or ConfigStore()
         self.manifest = ManifestStore(sessions_root=sessions_root)
         self.runner = SessionRunner(sessions_root=self.manifest.sessions_root, manifest=self.manifest)
         self.thumbnails = ThumbnailService(cache_dir=thumbs_dir, config_store=self.config_store)
+        self.quests_feed = quests_feed or QuestsFeedService()
         self._db: DiscordGamesDB | None = db
         self._db_error: str | None = None
         self._games_by_id: dict[str, GameRecord] = {}
@@ -129,40 +132,87 @@ class AutoOrbsEngine:
             "thumb_cache": self.thumbnails.cache_stats(),
         }
 
+    def _resolve_live_quest_game(self, quest: dict[str, Any]) -> GameRecord | None:
+        assert self._db is not None
+        app_id = str(quest.get("app_id") or "")
+        if app_id and app_id in self._games_by_id:
+            cand = self._games_by_id[app_id]
+            if self._db.get_win32_executable(cand):
+                return cand
+        app_name = str(quest.get("app_name") or "").strip()
+        if not app_name:
+            return None
+        for m in self._db.search_games(app_name, limit=5):
+            if self._db.get_win32_executable(m):
+                return m
+        return None
+
     def get_featured_and_favorites(self) -> dict[str, Any]:
         db = self.ensure_db()
         if not db:
-            return {"favorites": [], "recent": [], "featured": []}
+            return {"favorites": [], "recent": [], "featured": [], "live_quests_count": 0}
 
+        live_quests = self.quests_feed.get_active_quests()
+        live_by_gid: dict[str, dict[str, Any]] = {}
+        featured: list[dict[str, Any]] = []
         fav_ids = self.config_store.get("favorites", []) or []
         recent_ids = self.config_store.get("recent_games", []) or []
+        seen_featured_ids = set(fav_ids)
+
+        for q in live_quests:
+            matched = self._resolve_live_quest_game(q)
+            if not matched:
+                continue
+            gid = str(matched.get("id") or "")
+            if not gid:
+                continue
+            quest_meta = {
+                "quest_name": q["quest_name"],
+                "expires_at": q["expires_at"],
+                "expires_label": q["expires_label"],
+                "is_live_quest": True,
+            }
+            live_by_gid.setdefault(gid, quest_meta)
+            if gid not in seen_featured_ids:
+                item = self._serialize_game(matched)
+                item.update(quest_meta)
+                featured.append(item)
+                seen_featured_ids.add(gid)
+
+        def _attach_quest_meta(game: GameRecord) -> dict[str, Any]:
+            item = self._serialize_game(game)
+            meta = live_by_gid.get(item["id"])
+            if meta:
+                item.update(meta)
+            return item
 
         favorites = [
-            self._serialize_game(self._games_by_id[gid])
+            _attach_quest_meta(self._games_by_id[gid])
             for gid in fav_ids
             if gid in self._games_by_id
         ]
         recent = [
-            self._serialize_game(self._games_by_id[gid])
+            _attach_quest_meta(self._games_by_id[gid])
             for gid in recent_ids
             if gid in self._games_by_id and gid not in fav_ids
         ][:8]
 
-        featured: list[dict[str, Any]] = []
-        seen_ids = set(fav_ids)
-        for target_name in FEATURED_GAME_NAMES:
-            matches = db.search_games(target_name, limit=3)
-            for m in matches:
-                gid = str(m.get("id") or "")
-                if gid and gid not in seen_ids and db.get_win32_executable(m):
-                    featured.append(self._serialize_game(m))
-                    seen_ids.add(gid)
-                    break
+        # Fallback to static featured list only when offline / fewer than 6 live quests
+        if len(featured) < 6:
+            for target_name in FEATURED_GAME_NAMES:
+                matches = db.search_games(target_name, limit=3)
+                for m in matches:
+                    gid = str(m.get("id") or "")
+                    if gid and gid not in seen_featured_ids and db.get_win32_executable(m):
+                        featured.append(_attach_quest_meta(m))
+                        seen_featured_ids.add(gid)
+                        break
 
         return {
             "favorites": favorites,
             "recent": recent,
             "featured": featured,
+            "live_quests_count": len(live_quests),
         }
 
     def search(self, query: str, limit: int = 36) -> list[dict[str, Any]]:

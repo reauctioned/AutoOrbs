@@ -215,6 +215,54 @@ class TestUpdaterChecksums:
         assert verify_asset_checksum(f, "0" * 64) is False
 
 
+class TestQuestsFeed:
+    def test_filters_active_desktop_quests_and_dedupes_regions(self):
+        from datetime import datetime, timezone
+        from autoorbs.core.quests_feed import parse_active_desktop_quests
+        now = datetime(2026, 12, 25, 12, 0, tzinfo=timezone.utc)
+        raw = [
+            {
+                "id": "q_expired",
+                "config": {
+                    "expires_at": "2026-12-20T00:00:00+00:00",
+                    "application": {"id": "1", "name": "Old Game"},
+                    "task_config_v2": {"tasks": {"PLAY_ON_DESKTOP": {"target": 900}}},
+                },
+            },
+            {
+                "id": "q_video",
+                "config": {
+                    "expires_at": "2026-12-31T00:00:00+00:00",
+                    "application": {"id": "2", "name": "Video Only"},
+                    "task_config_v2": {"tasks": {"WATCH_VIDEO": {"target": 30}}},
+                },
+            },
+            {
+                "id": "q_live_us",
+                "config": {
+                    "expires_at": "2026-12-30T00:00:00+00:00",
+                    "application": {"id": "3", "name": "Petite Planet"},
+                    "messages": {"quest_name": "Petite Planet Winter Quest"},
+                    "task_config_v2": {"tasks": {"PLAY_ON_DESKTOP": {"target": 900}}},
+                },
+            },
+            {
+                "id": "q_live_eu",
+                "config": {
+                    "expires_at": "2026-12-30T00:00:00+00:00",
+                    "application": {"id": "3", "name": "Petite Planet"},
+                    "messages": {"quest_name": "Petite Planet Winter Quest"},
+                    "task_config_v2": {"tasks": {"PLAY_ON_DESKTOP": {"target": 900}}},
+                },
+            },
+        ]
+        parsed = parse_active_desktop_quests(raw, now=now)
+        assert len(parsed) == 1
+        assert parsed[0]["app_name"] == "Petite Planet"
+        assert parsed[0]["quest_name"] == "Petite Planet Winter Quest"
+        assert parsed[0]["expires_label"].startswith("Ends ")
+
+
 class TestGuiServer:
     def test_bootstrap_search_and_token_guard(self, tmp_path: Path):
         fake_db = DiscordGamesDB.__new__(DiscordGamesDB)

@@ -97,14 +97,17 @@
     const running = Boolean(session);
     const exeText = game.effective_exe || "No Windows .exe detected";
     const timerMins = state.config.timer_minutes || 16;
+    const expirySuffix = game.expires_label ? ` · ${game.expires_label}` : "";
     const timerLabel = running
       ? `${formatDuration(session.elapsed_seconds)} / ${formatDuration(session.duration_seconds)}`
-      : `${timerMins}m quest`;
+      : `${timerMins}m${expirySuffix}`;
 
-    const badgeText = running ? "RUNNING" : game.is_favorite ? "FAVORITE" : "FEATURED";
+    const badgeText = running ? "RUNNING" : game.is_favorite ? "FAVORITE" : game.is_live_quest ? "ACTIVE QUEST" : "FEATURED";
     const badgeClass = running ? "running" : game.is_favorite ? "favorite" : "featured";
-    const eyebrow = running ? "ACTIVE ORB" : "DETECTABLE QUEST";
-    const desc = game.aliases && game.aliases.length
+    const eyebrow = running ? "ACTIVE ORB" : game.is_live_quest ? "LIVE DISCORD QUEST" : "DETECTABLE QUEST";
+    const desc = game.quest_name && game.quest_name !== game.name
+      ? `Quest: ${game.quest_name}`
+      : game.aliases && game.aliases.length
       ? `Aliases: ${game.aliases.slice(0, 3).join(", ")}`
       : `Process target: ${exeText}`;
 
@@ -246,11 +249,14 @@
   }
 
   function renderHome() {
-    const { favorites, recent, featured } = state.home;
+    const { favorites, recent, featured, live_quests_count } = state.home;
     const favCount = renderGrid("favoritesGrid", favorites);
     const recCount = renderGrid("recentGrid", recent);
     renderGrid("featuredGrid", featured);
 
+    $("featuredMeta").textContent = live_quests_count > 0
+      ? `Live active Discord Quests (${featured.length})`
+      : "Popular detectable titles";
     $("favoritesSection").classList.toggle("hidden", favCount === 0);
     $("recentSection").classList.toggle("hidden", recCount === 0);
   }
