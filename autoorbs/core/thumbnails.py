@@ -12,6 +12,7 @@ Deterministic fallback chain:
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import html
 import json
@@ -54,16 +55,33 @@ def build_discord_image_urls(game: dict[str, Any]) -> list[str]:
     return urls
 
 
+_ORB_ICON_PATH = Path(__file__).resolve().parents[1] / "gui" / "static" / "orb-icon.png"
+_ORB_ICON_DATA_URI: str | None = None
+
+
+def _get_orb_icon_data_uri() -> str:
+    global _ORB_ICON_DATA_URI
+    if _ORB_ICON_DATA_URI is None:
+        if _ORB_ICON_PATH.exists():
+            b64 = base64.b64encode(_ORB_ICON_PATH.read_bytes()).decode("ascii")
+            _ORB_ICON_DATA_URI = f"data:image/png;base64,{b64}"
+        else:
+            _ORB_ICON_DATA_URI = ""
+    return _ORB_ICON_DATA_URI
+
+
 def generate_placeholder_svg(game_name: str, game_id: str = "") -> bytes:
-    """Generate a crisp AutoOrbs Orb Tile SVG (alternating violet/teal + faceted Orb)."""
+    """Generate a crisp AutoOrbs Orb Tile SVG (alternating violet/teal + Orb icon)."""
     digest = hashlib.sha256(f"{game_id}:{game_name}".encode("utf-8")).digest()
     use_violet = (digest[0] % 2) == 0
-    c1, c2, glow = (
-        ("#4F46E5", "#7C3AED", "#818CF8")
-        if use_violet
-        else ("#0284C7", "#0D9488", "#2DD4BF")
-    )
+    c1, c2 = ("#4F46E5", "#7C3AED") if use_violet else ("#0284C7", "#0D9488")
     safe_name = html.escape((game_name or "Unknown Game")[:26])
+    icon_uri = _get_orb_icon_data_uri()
+    icon_elem = (
+        f'<image href="{icon_uri}" x="132" y="42" width="56" height="56"/>'
+        if icon_uri
+        else ""
+    )
 
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
   <defs>
@@ -76,21 +94,11 @@ def generate_placeholder_svg(game_name: str, game_id: str = "") -> bytes:
       <stop offset="0%" stop-color="#000000" stop-opacity="0.05"/>
       <stop offset="100%" stop-color="#111214" stop-opacity="0.72"/>
     </linearGradient>
-    <linearGradient id="facetTop" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="{glow}" stop-opacity="0.85"/>
-    </linearGradient>
   </defs>
   <rect width="320" height="180" fill="url(#orbBg)"/>
   <rect width="320" height="180" fill="url(#vignette)"/>
-  <g transform="translate(160, 74)">
-    <polygon points="0,-28 24,-10 15,22 -15,22 -24,-10" fill="#111214" fill-opacity="0.28" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2"/>
-    <polygon points="0,-24 20,-8 0,2 -20,-8" fill="url(#facetTop)"/>
-    <polygon points="-20,-8 0,2 -12,18" fill="#FFFFFF" fill-opacity="0.58"/>
-    <polygon points="20,-8 12,18 0,2" fill="#FFFFFF" fill-opacity="0.38"/>
-    <polygon points="-12,18 0,2 12,18" fill="#FFFFFF" fill-opacity="0.22"/>
-  </g>
-  <text x="160" y="142" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700" letter-spacing="0.02em" fill="#F2F3F5">{safe_name}</text>
+  {icon_elem}
+  <text x="160" y="138" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700" letter-spacing="0.02em" fill="#F2F3F5">{safe_name}</text>
 </svg>"""
     return svg.encode("utf-8")
 

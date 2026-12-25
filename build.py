@@ -50,6 +50,8 @@ def main():
         "--name",
         "AutoOrbs",
         "--noconsole",
+        "--icon",
+        "autoorbs/gui/static/orb-icon.ico",
         "--add-data",
         "settings.py;.",
         "--add-data",
