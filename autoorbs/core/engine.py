@@ -21,6 +21,7 @@ from .thumbnails import ThumbnailService
 
 # Popular Discord Quest / evergreen titles used to seed Featured when no favorites exist yet
 FEATURED_GAME_NAMES = [
+    "Petite Planet",
     "Fortnite",
     "League of Legends",
     "VALORANT",

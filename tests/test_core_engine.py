@@ -247,6 +247,13 @@ class TestGuiServer:
                 assert len(sr["results"]) == 1
                 assert sr["results"][0]["effective_exe"] == "FortniteClient-Win64-Shipping.exe"
 
+            # Verify curated extra game (Petite Planet) merges cleanly
+            fake_db._merge_curated_games()
+            engine._index_games()
+            with urllib.request.urlopen(f"{base_url}api/search?q=petit") as r:
+                sr2 = json.loads(r.read().decode("utf-8"))
+                assert any(g["effective_exe"] == "Win64/petitplanet.exe" for g in sr2["results"])
+
             # POST without token must return 403
             req = urllib.request.Request(
                 f"{base_url}api/favorite",

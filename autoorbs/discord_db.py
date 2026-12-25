@@ -31,6 +31,17 @@ class GameRecord(TypedDict, total=False):
     executables: list[ExecutableEntry]
 
 
+# Curated games not yet present in Discord's public detectable API
+CURATED_EXTRA_GAMES: list[GameRecord] = [
+    {
+        "id": "custom:petite-planet",
+        "name": "Petite Planet",
+        "aliases": ["Petit Planet", "petitplanet"],
+        "executables": [{"os": "win32", "name": "Win64/petitplanet.exe"}],
+    },
+]
+
+
 class DiscordGamesDB:
     """Loads and searches the Discord-detectable games database."""
 
@@ -45,14 +56,19 @@ class DiscordGamesDB:
             print_color(msg, color, bold=bold)
 
     def _load(self):
-        """Load games from Discord API or GitHub backup."""
+        """Load games from Discord API or GitHub backup, plus curated extras."""
         self._log("\n[*] Loading games database...", Colors.YELLOW)
-        if self._load_from_discord_api():
-            return
-        self._log("[!] Discord API unavailable, using GitHub backup...", Colors.YELLOW)
-        if self._load_from_github():
-            return
-        raise DatabaseLoadError("Could not load games database from any source.")
+        if not self._load_from_discord_api():
+            self._log("[!] Discord API unavailable, using GitHub backup...", Colors.YELLOW)
+            if not self._load_from_github():
+                raise DatabaseLoadError("Could not load games database from any source.")
+        self._merge_curated_games()
+
+    def _merge_curated_games(self) -> None:
+        existing_names = {str(g.get("name", "")).lower() for g in self.games}
+        for extra in CURATED_EXTRA_GAMES:
+            if str(extra.get("name", "")).lower() not in existing_names:
+                self.games.append(extra)
 
     def _load_from_discord_api(self) -> bool:
         try:
