@@ -9,6 +9,8 @@
     sessions: [],
     config: {},
     preflight: null,
+    filter: "all",     // "all" | "favorites" | "running" | "detected"
+    viewMode: "rich",  // "rich" | "compact"
   };
 
   const $ = (id) => document.getElementById(id);
@@ -49,6 +51,14 @@
     return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
   }
 
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   function thumbUrl(game) {
     const id = encodeURIComponent(game.id || "");
     const name = encodeURIComponent(game.name || "Game");
@@ -59,92 +69,189 @@
     return state.sessions.find((s) => s.game_id === gameId);
   }
 
-  function renderCard(game) {
+  function applyFilter(games) {
+    if (state.filter === "favorites") return games.filter((g) => g.is_favorite);
+    if (state.filter === "running") return games.filter((g) => Boolean(activeSessionForGame(g.id)));
+    if (state.filter === "detected") return games.filter((g) => Boolean(g.effective_exe));
+    return games;
+  }
+
+  function wireImageFade(imgEl) {
+    if (!imgEl) return;
+    if (imgEl.complete && imgEl.naturalWidth > 0) {
+      imgEl.classList.add("loaded");
+      return;
+    }
+    imgEl.addEventListener("load", () => imgEl.classList.add("loaded"), { once: true });
+    imgEl.addEventListener(
+      "error",
+      () => {
+        imgEl.classList.add("loaded");
+      },
+      { once: true }
+    );
+  }
+
+  function renderRichCard(game) {
     const session = activeSessionForGame(game.id);
     const running = Boolean(session);
     const exeText = game.effective_exe || "No Windows .exe detected";
-    const extraCount = (game.all_exes || []).length > 1 ? ` (+${game.all_exes.length - 1})` : "";
+    const timerMins = state.config.timer_minutes || 15;
+    const timerLabel = running
+      ? `${formatDuration(session.elapsed_seconds)} / ${formatDuration(session.duration_seconds)}`
+      : `${timerMins}m quest`;
+
+    const badgeText = running ? "RUNNING" : game.is_favorite ? "FAVORITE" : "FEATURED";
+    const eyebrow = running ? "ACTIVE ORB" : "DETECTABLE QUEST";
+    const desc = game.aliases && game.aliases.length
+      ? `Aliases: ${game.aliases.slice(0, 3).join(", ")}`
+      : `Process target: ${exeText}`;
 
     const card = document.createElement("article");
     card.className = `quest-card${running ? " is-running" : ""}`;
     card.innerHTML = `
-      <div class="card-cover">
-        <img src="${thumbUrl(game)}" alt="" loading="lazy" />
-        <button class="card-fav-btn ${game.is_favorite ? "active" : ""}" title="Toggle Favorite">
-          ${game.is_favorite ? "★" : "☆"}
-        </button>
-        ${running ? `<span class="card-running-badge">RUNNING · ${formatDuration(session.remaining_seconds)}</span>` : ""}
+      <div class="card-hero skeleton-bg">
+        <img class="lazy-img" src="${thumbUrl(game)}" alt="${escapeHtml(game.name)}" loading="lazy" />
+        <div class="card-hero-scrim"></div>
+        <span class="card-top-badge ${running ? "running" : ""}">
+          <span class="badge-dot"></span>
+          ${badgeText}
+        </span>
+        <div class="card-top-actions">
+          <button class="card-icon-btn ${game.is_favorite ? "fav-active" : ""}" title="Toggle Favorite">
+            ${game.is_favorite ? "★" : "☆"}
+          </button>
+          <button class="card-icon-btn btn-overflow" title="Path Override / Dry-Run">•••</button>
+        </div>
       </div>
-      <div class="card-body">
-        <h3 class="card-title" title="${escapeHtml(game.name)}">${escapeHtml(game.name)}</h3>
-        <div class="card-exe" title="${escapeHtml(exeText)}">${escapeHtml(exeText)}${extraCount}</div>
+      <div class="card-content">
+        <div class="card-meta-row">
+          <span class="meta-exe" title="${escapeHtml(exeText)}">
+            <span class="detected-dot ${game.effective_exe ? "" : "missing"}"></span>
+            <span class="meta-exe-text">${escapeHtml(exeText)}</span>
+          </span>
+          <span class="meta-timer">${timerLabel}</span>
+        </div>
+        <div class="card-middle-row">
+          <div class="card-mini-thumb">
+            <img class="lazy-img" src="${thumbUrl(game)}" alt="" loading="lazy" />
+          </div>
+          <div class="card-text-col">
+            <div class="card-eyebrow">${eyebrow}</div>
+            <h3 class="card-title" title="${escapeHtml(game.name)}">${escapeHtml(game.name)}</h3>
+            <p class="card-desc" title="${escapeHtml(desc)}">${escapeHtml(desc)}</p>
+          </div>
+        </div>
         ${running ? `
           <div class="card-progress">
             <div class="card-progress-fill" style="width:${session.progress_pct}%"></div>
           </div>` : ""}
-        <div class="card-actions">
+        <div class="card-footer-split">
+          <button class="btn btn-secondary btn-sm btn-details">Path</button>
           <button class="btn ${running ? "btn-danger" : "btn-primary"} btn-sm btn-run">
             ${running ? "Stop" : "Run"}
           </button>
-          <button class="btn btn-ghost btn-sm btn-override" title="Override .exe or Dry-Run">⚙</button>
         </div>
       </div>
     `;
 
-    card.querySelector(".card-fav-btn").addEventListener("click", async (e) => {
-      e.stopPropagation();
-      try {
-        await apiPost("/api/favorite", { game_id: game.id });
-        await refreshHomeAndSearch();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    card.querySelector(".btn-run").addEventListener("click", async () => {
-      try {
-        if (running) {
-          await apiPost("/api/stop", { session_id: session.session_id });
-          showToast(`Stopped ${game.name}`);
-        } else {
-          const res = await apiPost("/api/run", { game_id: game.id });
-          showToast(`Running ${game.name} (PID ${res.session.pid})`);
-        }
-        await refreshSessions();
-        await refreshHomeAndSearch();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    card.querySelector(".btn-override").addEventListener("click", () => {
-      openOverrideForGame(game);
-    });
-
+    card.querySelectorAll("img.lazy-img").forEach(wireImageFade);
+    wireCardEvents(card, game, session);
     return card;
   }
 
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+  function renderCompactTile(game, idx) {
+    const session = activeSessionForGame(game.id);
+    const running = Boolean(session);
+    const tone = idx % 2 === 0 ? "violet" : "teal";
+
+    const tile = document.createElement("article");
+    tile.className = `orb-tile ${tone}${running ? " is-running" : ""}`;
+    tile.innerHTML = `
+      <img class="lazy-img" src="${thumbUrl(game)}" alt="${escapeHtml(game.name)}" loading="lazy" />
+      <div class="orb-tile-vignette"></div>
+      <div class="orb-tile-top">
+        <button class="card-icon-btn ${game.is_favorite ? "fav-active" : ""}" title="Toggle Favorite">
+          ${game.is_favorite ? "★" : "☆"}
+        </button>
+        <button class="card-icon-btn btn-overflow" title="Path Override">•••</button>
+      </div>
+      <div class="orb-tile-footer">
+        <div class="orb-tile-title" title="${escapeHtml(game.name)}">${escapeHtml(game.name)}</div>
+        <button class="btn ${running ? "btn-danger" : "btn-primary"} btn-xs btn-run">
+          ${running ? `Stop · ${formatDuration(session.remaining_seconds)}` : "Run"}
+        </button>
+      </div>
+    `;
+
+    tile.querySelectorAll("img.lazy-img").forEach(wireImageFade);
+    wireCardEvents(tile, game, session);
+    return tile;
+  }
+
+  function wireCardEvents(el, game, session) {
+    const running = Boolean(session);
+    const favBtn = el.querySelector("[title='Toggle Favorite']");
+    if (favBtn) {
+      favBtn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        await apiPost("/api/favorite", { game_id: game.id });
+        await refreshHomeAndSearch();
+      });
+    }
+
+    const runBtn = el.querySelector(".btn-run");
+    if (runBtn) {
+      runBtn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        try {
+          if (running) {
+            await apiPost("/api/stop", { session_id: session.session_id });
+            showToast(`Stopped ${game.name}`);
+          } else {
+            const res = await apiPost("/api/run", { game_id: game.id });
+            showToast(`Running ${game.name} (PID ${res.session.pid})`);
+          }
+          await refreshSessions();
+          await refreshHomeAndSearch();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    }
+
+    const detailsBtn = el.querySelector(".btn-details");
+    if (detailsBtn) {
+      detailsBtn.addEventListener("click", () => openOverrideForGame(game));
+    }
+    const overflowBtn = el.querySelector(".btn-overflow");
+    if (overflowBtn) {
+      overflowBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openOverrideForGame(game);
+      });
+    }
   }
 
   function renderGrid(containerId, games) {
     const el = $(containerId);
     el.innerHTML = "";
-    games.forEach((g) => el.appendChild(renderCard(g)));
+    el.classList.toggle("compact-grid", state.viewMode === "compact");
+    const filtered = applyFilter(games);
+    filtered.forEach((g, idx) => {
+      el.appendChild(state.viewMode === "compact" ? renderCompactTile(g, idx) : renderRichCard(g));
+    });
+    return filtered.length;
   }
 
   function renderHome() {
     const { favorites, recent, featured } = state.home;
-    $("favoritesSection").classList.toggle("hidden", favorites.length === 0);
-    $("recentSection").classList.toggle("hidden", recent.length === 0);
-    renderGrid("favoritesGrid", favorites);
-    renderGrid("recentGrid", recent);
+    const favCount = renderGrid("favoritesGrid", favorites);
+    const recCount = renderGrid("recentGrid", recent);
     renderGrid("featuredGrid", featured);
+
+    $("favoritesSection").classList.toggle("hidden", favCount === 0);
+    $("recentSection").classList.toggle("hidden", recCount === 0);
   }
 
   function renderSearch() {
@@ -152,8 +259,8 @@
     $("searchSection").classList.toggle("hidden", !searching);
     $("homeSections").classList.toggle("hidden", searching);
     if (searching) {
-      $("searchCount").textContent = `${state.searchResults.length} match(es)`;
-      renderGrid("searchGrid", state.searchResults);
+      const shown = renderGrid("searchGrid", state.searchResults);
+      $("searchCount").textContent = `${shown} match(es)`;
     }
   }
 
@@ -162,7 +269,7 @@
     const list = $("activeSessionsList");
     const sessions = state.sessions;
     bar.classList.toggle("hidden", sessions.length === 0);
-    $("activeCountLabel").textContent = `${sessions.length} Active Quest${sessions.length === 1 ? "" : "s"}`;
+    $("activeCountLabel").textContent = `${sessions.length} Active Orb${sessions.length === 1 ? "" : "s"}`;
     list.innerHTML = "";
 
     sessions.forEach((s) => {
@@ -254,8 +361,8 @@
     try {
       const boot = await apiGet("/api/bootstrap");
       $("dbBadge").textContent = boot.db_loaded
-        ? `${boot.db_source} · ${boot.db_count.toLocaleString()} games`
-        : "Database offline";
+        ? `${boot.db_count.toLocaleString()} games`
+        : "Offline";
       $("aboutVersion").textContent = `v${boot.version}`;
       applyConfigToUi(boot.config);
       renderPreflight(boot.preflight);
@@ -269,7 +376,6 @@
       showToast(`Init failed: ${err.message}`);
     }
 
-    // Live 1s timer tick for active sessions
     setInterval(async () => {
       if (state.sessions.length > 0) {
         await refreshSessions();
@@ -279,7 +385,33 @@
     }, 1000);
   }
 
-  // Event wiring
+  // Filters & View Toggle
+  document.querySelectorAll(".filter-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      state.filter = pill.dataset.filter;
+      document.querySelectorAll(".filter-pill").forEach((p) => p.classList.toggle("active", p === pill));
+      renderHome();
+      renderSearch();
+    });
+  });
+
+  $("viewRichBtn").addEventListener("click", () => {
+    state.viewMode = "rich";
+    $("viewRichBtn").classList.add("active");
+    $("viewCompactBtn").classList.remove("active");
+    renderHome();
+    renderSearch();
+  });
+
+  $("viewCompactBtn").addEventListener("click", () => {
+    state.viewMode = "compact";
+    $("viewCompactBtn").classList.add("active");
+    $("viewRichBtn").classList.remove("active");
+    renderHome();
+    renderSearch();
+  });
+
+  // Search
   let searchTimer = null;
   $("searchInput").addEventListener("input", (e) => {
     state.searchQuery = e.target.value;
@@ -308,7 +440,7 @@
 
   $("stopAllBtn").addEventListener("click", async () => {
     await apiPost("/api/stop-all", {});
-    showToast("All active quests stopped");
+    showToast("All active orbs stopped");
     await refreshSessions();
     renderHome();
     renderSearch();
@@ -461,7 +593,6 @@
     showToast("Preflight refreshed");
   });
 
-  // Modals
   $("openSettingsBtn").addEventListener("click", () => $("settingsModal").classList.remove("hidden"));
   $("openAboutBtn").addEventListener("click", () => $("aboutModal").classList.remove("hidden"));
   document.querySelectorAll(".close-modal").forEach((btn) => {

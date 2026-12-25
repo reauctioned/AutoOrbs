@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-APP_NAME = "OrbsHacker"
+APP_NAME = "AutoOrbs"
 
 
 def get_appdata_dir(app_name: str = APP_NAME) -> Path:

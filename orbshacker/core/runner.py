@@ -62,7 +62,7 @@ if sys.platform == "win32":
     wc.cbSize = ctypes.sizeof(WNDCLASSEXW)
     wc.lpfnWndProc = cb
     wc.hInstance = hi
-    wc.lpszClassName = "OrbsHackerStubWindow"
+    wc.lpszClassName = "AutoOrbsStubWindow"
     user32.RegisterClassExW(ctypes.byref(wc))
     hwnd = user32.CreateWindowExW(0x08000080, wc.lpszClassName, title, 0x90000000, -32000, -32000, 1, 1, None, None, hi, None)
     msg = wintypes.MSG()

@@ -48,7 +48,7 @@ def main():
         "PyInstaller",
         "--onefile",
         "--name",
-        "orbshacker",
+        "AutoOrbs",
         "--noconsole",
         "--add-data",
         "settings.py;.",

@@ -1,12 +1,13 @@
 """
 thumbnails.py – Multi-source game thumbnail pipeline with local TTL/ETag disk cache.
 
-Resolution order:
-1. Local disk cache (%LOCALAPPDATA%\\OrbsHacker\\thumbs\\) if within TTL (or 304 ETag match)
-2. Discord Detectable Games CDN (cover_image / splash / icon)
-3. Optional SteamGridDB adapter (BYO API key via settings or STEAMGRIDDB_API_KEY)
-4. Optional IGDB via Twitch adapter (BYO Client ID + Secret via settings or env)
-5. Deterministic local SVG placeholder fallback
+Deterministic fallback chain:
+1. Local disk cache (%LOCALAPPDATA%\\AutoOrbs\\thumbs\\) if within TTL (or 304 ETag)
+2. Optional SteamGridDB adapter (BYO API key via settings or STEAMGRIDDB_API_KEY)
+3. Optional IGDB via Twitch adapter (BYO Client ID + Secret via settings or env)
+4. Steam Store public search -> official 460x215 header.jpg / capsule image (zero-key)
+5. Discord Detectable CDN / Application RPC icon endpoint (/api/v9/applications/{id}/rpc)
+6. Crisp AutoOrbs Orb Tile SVG fallback (alternating violet/teal gradients + faceted Orb emblem)
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import logging
 import os
 import threading
 import time
@@ -25,19 +27,17 @@ import requests
 
 from .config_store import ConfigStore, get_localappdata_dir
 
+logger = logging.getLogger("autoorbs.thumbnails")
+
 DEFAULT_TTL_SECONDS = 7 * 24 * 3600  # 7 days
-_PLACEHOLDER_PALETTES = [
-    ("#5865F2", "#2B2D31"),
-    ("#23A55A", "#1E2923"),
-    ("#EB459E", "#2D1E2B"),
-    ("#F0B232", "#2B261C"),
-    ("#00A8FC", "#1B2630"),
-    ("#80848E", "#232428"),
-]
+_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+)
 
 
 def build_discord_image_urls(game: dict[str, Any]) -> list[str]:
-    """Return candidate Discord CDN URLs for a game record."""
+    """Return candidate Discord CDN URLs directly present on a game record."""
     game_id = str(game.get("id") or "").strip()
     if not game_id:
         return []
@@ -55,31 +55,42 @@ def build_discord_image_urls(game: dict[str, Any]) -> list[str]:
 
 
 def generate_placeholder_svg(game_name: str, game_id: str = "") -> bytes:
-    """Generate a crisp deterministic SVG placeholder for games without remote art."""
-    words = [w for w in (game_name or "Game").replace("-", " ").split() if w]
-    if len(words) >= 2:
-        initials = (words[0][0] + words[1][0]).upper()
-    elif words:
-        initials = words[0][:2].upper()
-    else:
-        initials = "OG"
-
+    """Generate a crisp AutoOrbs Orb Tile SVG (alternating violet/teal + faceted Orb)."""
     digest = hashlib.sha256(f"{game_id}:{game_name}".encode("utf-8")).digest()
-    accent, bg = _PLACEHOLDER_PALETTES[digest[0] % len(_PLACEHOLDER_PALETTES)]
-    safe_initials = html.escape(initials)
+    use_violet = (digest[0] % 2) == 0
+    c1, c2, glow = (
+        ("#4F46E5", "#7C3AED", "#818CF8")
+        if use_violet
+        else ("#0284C7", "#0D9488", "#2DD4BF")
+    )
     safe_name = html.escape((game_name or "Unknown Game")[:26])
 
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="{bg}"/>
+    <radialGradient id="orbBg" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="{c2}" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="{c1}" stop-opacity="0.88"/>
       <stop offset="100%" stop-color="#111214"/>
+    </radialGradient>
+    <linearGradient id="vignette" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#111214" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="facetTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="{glow}" stop-opacity="0.85"/>
     </linearGradient>
   </defs>
-  <rect width="320" height="180" fill="url(#g)"/>
-  <circle cx="160" cy="76" r="34" fill="{accent}" fill-opacity="0.18" stroke="{accent}" stroke-opacity="0.55" stroke-width="1.5"/>
-  <text x="160" y="85" text-anchor="middle" font-family="Segoe UI, Inter, sans-serif" font-size="24" font-weight="700" fill="#F2F3F5">{safe_initials}</text>
-  <text x="160" y="142" text-anchor="middle" font-family="Segoe UI, Inter, sans-serif" font-size="12" font-weight="500" fill="#949BA4">{safe_name}</text>
+  <rect width="320" height="180" fill="url(#orbBg)"/>
+  <rect width="320" height="180" fill="url(#vignette)"/>
+  <g transform="translate(160, 74)">
+    <polygon points="0,-28 24,-10 15,22 -15,22 -24,-10" fill="#111214" fill-opacity="0.28" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2"/>
+    <polygon points="0,-24 20,-8 0,2 -20,-8" fill="url(#facetTop)"/>
+    <polygon points="-20,-8 0,2 -12,18" fill="#FFFFFF" fill-opacity="0.58"/>
+    <polygon points="20,-8 12,18 0,2" fill="#FFFFFF" fill-opacity="0.38"/>
+    <polygon points="-12,18 0,2 12,18" fill="#FFFFFF" fill-opacity="0.22"/>
+  </g>
+  <text x="160" y="142" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700" letter-spacing="0.02em" fill="#F2F3F5">{safe_name}</text>
 </svg>"""
     return svg.encode("utf-8")
 
@@ -109,8 +120,8 @@ class ThumbnailService:
             data = json.loads(self.index_path.read_text(encoding="utf-8"))
             if isinstance(data, dict):
                 return data
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to load thumbnail index: %s", exc)
         return {}
 
     def _save_index(self) -> None:
@@ -148,10 +159,8 @@ class ThumbnailService:
                         entry.get("content_type", "image/png"),
                         entry.get("source", source),
                     )
-            else:
-                local_path = None
 
-        req_headers = dict(headers or {})
+        req_headers = {"User-Agent": _USER_AGENT, **(headers or {})}
         if entry and entry.get("etag") and entry.get("url") == url:
             req_headers["If-None-Match"] = entry["etag"]
 
@@ -169,9 +178,14 @@ class ThumbnailService:
                         entry.get("source", source),
                     )
             if resp.status_code != 200 or not resp.content:
+                logger.debug("Thumbnail fetch %s (%s) -> HTTP %s", source, url, resp.status_code)
                 return None
 
             content_type = resp.headers.get("Content-Type", "image/png").split(";")[0].strip()
+            if not content_type.startswith("image/"):
+                logger.debug("Thumbnail fetch %s (%s) returned non-image %s", source, url, content_type)
+                return None
+
             ext = self._ext_from_content_type(content_type)
             safe_key = hashlib.sha256(cache_key.encode("utf-8")).hexdigest()[:24]
             filename = f"{safe_key}{ext}"
@@ -192,8 +206,8 @@ class ThumbnailService:
                 self._save_index()
 
             return resp.content, content_type, source
-        except requests.RequestException:
-            # Serve stale cache if network is offline
+        except requests.RequestException as exc:
+            logger.debug("Thumbnail fetch %s (%s) failed: %s", source, url, exc)
             if entry:
                 cached_file = self.cache_dir / entry.get("local_file", "")
                 if cached_file.exists():
@@ -234,8 +248,8 @@ class ThumbnailService:
             grids = grids_resp.json().get("data", [])
             if grids:
                 return grids[0].get("url")
-        except Exception:
-            return None
+        except Exception as exc:
+            logger.debug("SteamGridDB lookup failed for %s: %s", game_name, exc)
         return None
 
     def _get_igdb_token(self, client_id: str, client_secret: str) -> str | None:
@@ -289,8 +303,60 @@ class ThumbnailService:
                 image_id = rows[0]["cover"].get("image_id")
                 if image_id:
                     return f"https://images.igdb.com/igdb/image/upload/t_cover_big/{image_id}.jpg"
-        except Exception:
+        except Exception as exc:
+            logger.debug("IGDB lookup failed for %s: %s", game_name, exc)
+        return None
+
+    def _get_steam_store_urls(self, game_name: str) -> list[str]:
+        """Query Steam's public Store search (no key needed) for official banner URLs."""
+        try:
+            resp = requests.get(
+                "https://store.steampowered.com/api/storesearch",
+                params={"term": game_name, "l": "english", "cc": "US"},
+                headers={"User-Agent": _USER_AGENT},
+                timeout=5,
+            )
+            if resp.status_code != 200:
+                return []
+            items = resp.json().get("items", [])
+            if not items:
+                return []
+            # Prefer exact/closest name match
+            q_lower = game_name.lower().strip()
+            best = next(
+                (it for it in items if str(it.get("name", "")).lower().strip() == q_lower),
+                items[0],
+            )
+            appid = best.get("id")
+            urls: list[str] = []
+            if appid:
+                urls.append(
+                    f"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{appid}/header.jpg"
+                )
+            if best.get("tiny_image"):
+                urls.append(str(best["tiny_image"]))
+            return urls
+        except Exception as exc:
+            logger.debug("Steam Store banner lookup failed for %s: %s", game_name, exc)
+            return []
+
+    def _get_discord_rpc_icon_url(self, game_id: str) -> str | None:
+        """Fetch real Discord application icon hash from /api/v9/applications/{id}/rpc."""
+        if not game_id or not game_id.isdigit():
             return None
+        try:
+            resp = requests.get(
+                f"https://discord.com/api/v9/applications/{game_id}/rpc",
+                headers={"User-Agent": _USER_AGENT},
+                timeout=5,
+            )
+            if resp.status_code != 200:
+                return None
+            icon = resp.json().get("icon")
+            if icon:
+                return f"https://cdn.discordapp.com/app-icons/{game_id}/{icon}.png?size=256"
+        except Exception as exc:
+            logger.debug("Discord RPC icon lookup failed for %s: %s", game_id, exc)
         return None
 
     def get_thumbnail(self, game: dict[str, Any]) -> tuple[bytes, str, str]:
@@ -299,7 +365,7 @@ class ThumbnailService:
         game_name = str(game.get("name") or "Unknown")
         cache_key = f"game:{game_id or game_name}"
 
-        # Fast-path: check fresh disk cache first before resolving external adapters
+        # 1. Fast-path: fresh disk cache
         with self._lock:
             entry = self._index.get(cache_key)
             if entry:
@@ -314,28 +380,41 @@ class ThumbnailService:
                         entry.get("source", "cache"),
                     )
 
-        # 1. Discord CDN
+        # 2. Discord record CDN fields (if present)
         for url in build_discord_image_urls(game):
             res = self._fetch_url_with_cache(cache_key, url, "discord")
             if res is not None:
                 return res
 
-        # 2. Optional SteamGridDB
+        # 3. Optional SteamGridDB (BYO key)
         sgdb_url = self._get_steamgriddb_url(game_name)
         if sgdb_url:
             res = self._fetch_url_with_cache(cache_key, sgdb_url, "steamgriddb")
             if res is not None:
                 return res
 
-        # 3. Optional IGDB
+        # 4. Optional IGDB (BYO key)
         igdb_url = self._get_igdb_url(game_name)
         if igdb_url:
             res = self._fetch_url_with_cache(cache_key, igdb_url, "igdb")
             if res is not None:
                 return res
 
-        # 4. Deterministic SVG fallback
-        return generate_placeholder_svg(game_name, game_id), "image/svg+xml", "placeholder"
+        # 5. Steam Store public hero banner (zero-key)
+        for steam_url in self._get_steam_store_urls(game_name):
+            res = self._fetch_url_with_cache(cache_key, steam_url, "steam")
+            if res is not None:
+                return res
+
+        # 6. Discord Application RPC icon endpoint
+        rpc_url = self._get_discord_rpc_icon_url(game_id)
+        if rpc_url:
+            res = self._fetch_url_with_cache(cache_key, rpc_url, "discord")
+            if res is not None:
+                return res
+
+        # 7. Crisp AutoOrbs Orb Tile SVG fallback
+        return generate_placeholder_svg(game_name, game_id), "image/svg+xml", "orb"
 
     def cache_stats(self) -> dict[str, Any]:
         with self._lock:

@@ -143,7 +143,8 @@ class TestThumbnails:
 
         svg = generate_placeholder_svg("Valorant", "42")
         assert b"<svg" in svg
-        assert b"VA" in svg
+        assert b"Valorant" in svg
+        assert b"orbBg" in svg
 
     def test_disk_cache_ttl_and_etag(self, tmp_path: Path):
         svc = ThumbnailService(cache_dir=tmp_path / "thumbs", ttl_seconds=3600)

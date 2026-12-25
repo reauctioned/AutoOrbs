@@ -57,7 +57,7 @@ def run_stub_loop(duration_seconds: int, title: str = "Game") -> None:
 
     wndproc_cb = WNDPROC(_wnd_proc)
     hinstance = kernel32.GetModuleHandleW(None)
-    class_name = "OrbsHackerStubWindow"
+    class_name = "AutoOrbsStubWindow"
 
     class WNDCLASSEXW(ctypes.Structure):
         _fields_ = [

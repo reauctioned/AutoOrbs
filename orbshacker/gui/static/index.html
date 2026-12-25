@@ -3,19 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OrbsHacker — Quests</title>
+  <title>AutoOrbs — Quests</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <div id="app" data-token="__ORBSHACKER_TOKEN__">
-    <!-- Top Bar -->
+    <!-- Sticky Top Header -->
     <header class="topbar">
       <div class="topbar-left">
         <div class="brand">
-          <span class="brand-dot"></span>
-          <span class="brand-title">Quests</span>
-          <span class="brand-sub" id="dbBadge">Loading DB…</span>
+          <!-- Faceted Discord Orb Mark -->
+          <svg class="orb-mark" viewBox="0 0 28 28" width="24" height="24" aria-hidden="true">
+            <defs>
+              <linearGradient id="orbBrandGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#818CF8"/>
+                <stop offset="55%" stop-color="#5865F2"/>
+                <stop offset="100%" stop-color="#2DD4BF"/>
+              </linearGradient>
+            </defs>
+            <polygon points="14,2 25,9 21,23 7,23 3,9" fill="url(#orbBrandGrad)"/>
+            <polygon points="14,4 22,10 14,15 6,10" fill="#FFFFFF" fill-opacity="0.35"/>
+            <polygon points="6,10 14,15 9,21" fill="#FFFFFF" fill-opacity="0.16"/>
+            <polygon points="22,10 19,21 14,15" fill="#000000" fill-opacity="0.18"/>
+          </svg>
+          <span class="brand-title">AutoOrbs</span>
+          <span class="brand-sub" id="dbBadge">Loading…</span>
         </div>
+
         <button class="status-pill" id="preflightPill" title="Click for preflight diagnostics">
           <span class="pill-dot"></span>
           <span id="preflightText">Checking Discord…</span>
@@ -23,27 +37,27 @@
       </div>
 
       <div class="topbar-search">
-        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+        <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8"></circle>
           <path d="m21 21-4.3-4.3"></path>
         </svg>
         <input
           id="searchInput"
           type="search"
-          placeholder="Search games, aliases, or .exe (e.g. Valorant, TslGame.exe)…"
+          placeholder="Search Quests, aliases, or .exe (e.g. Valorant, TslGame.exe)…"
           autocomplete="off"
         />
         <button id="clearSearchBtn" class="icon-btn hidden" title="Clear search">✕</button>
       </div>
 
       <div class="topbar-actions">
-        <button class="btn btn-ghost btn-sm" id="toggleAdvancedBtn" title="Advanced / Override tools">
+        <button class="btn btn-secondary btn-sm" id="toggleAdvancedBtn" title="Advanced / Override tools">
           Advanced
         </button>
-        <button class="btn btn-ghost btn-sm" id="openSettingsBtn" title="Settings & API Keys">
+        <button class="btn btn-secondary btn-sm" id="openSettingsBtn" title="Settings & API Keys">
           Settings
         </button>
-        <button class="btn btn-ghost btn-sm" id="openAboutBtn" title="About & ToS Notice">
+        <button class="btn btn-secondary btn-sm" id="openAboutBtn" title="About & ToS Notice">
           About
         </button>
       </div>
@@ -54,27 +68,42 @@
       <span>
         <strong>Notice:</strong> Process spoofing may violate Discord's Terms of Service. Provided for educational/research use only — use at your own risk.
       </span>
-      <button id="ackTosBtn" class="btn btn-ghost btn-xs">Acknowledge</button>
+      <button id="ackTosBtn" class="btn btn-secondary btn-xs">Acknowledge</button>
     </div>
 
     <!-- Subtle Active Session Bar -->
     <section id="activeSessionBar" class="session-bar hidden">
       <div class="session-bar-header">
         <div class="session-bar-title">
-          <span class="live-indicator"></span>
-          <span id="activeCountLabel">0 Active Quests</span>
+          <span class="orb-badge-dot"></span>
+          <span id="activeCountLabel">0 Active Orbs</span>
         </div>
         <button id="stopAllBtn" class="btn btn-danger btn-xs">Stop All</button>
       </div>
       <div id="activeSessionsList" class="session-chips"></div>
     </section>
 
+    <!-- Sticky Filter & View Toolbar -->
+    <div class="toolbar">
+      <div class="filter-pills" role="tablist" aria-label="Quest filters">
+        <button class="filter-pill active" data-filter="all">All</button>
+        <button class="filter-pill" data-filter="favorites">Favorites</button>
+        <button class="filter-pill" data-filter="running">Running</button>
+        <button class="filter-pill" data-filter="detected">Detected</button>
+      </div>
+
+      <div class="view-toggle" role="group" aria-label="Card layout">
+        <button class="view-btn active" id="viewRichBtn" title="Rich Quest Cards">Rich Cards</button>
+        <button class="view-btn" id="viewCompactBtn" title="Compact Orb Grid">Orb Grid</button>
+      </div>
+    </div>
+
     <!-- Main Content -->
     <main class="main-content">
-      <!-- Search Results View (shown when searching) -->
+      <!-- Search Results View -->
       <section id="searchSection" class="quest-section hidden">
         <div class="section-header">
-          <h2 id="searchHeading">Search Results</h2>
+          <h2>Search Results</h2>
           <span class="section-meta" id="searchCount"></span>
         </div>
         <div id="searchGrid" class="quest-grid"></div>
@@ -85,7 +114,7 @@
         <section id="favoritesSection" class="quest-section hidden">
           <div class="section-header">
             <h2>Favorites</h2>
-            <span class="section-meta">One-click pinned quests</span>
+            <span class="section-meta">Pinned one-click quests</span>
           </div>
           <div id="favoritesGrid" class="quest-grid"></div>
         </section>
@@ -100,8 +129,8 @@
 
         <section id="featuredSection" class="quest-section">
           <div class="section-header">
-            <h2>Featured Quests</h2>
-            <span class="section-meta">Popular detectable titles</span>
+            <h2 id="featuredHeading">Featured Quests</h2>
+            <span class="section-meta" id="featuredMeta">Popular detectable titles</span>
           </div>
           <div id="featuredGrid" class="quest-grid"></div>
         </section>
@@ -126,7 +155,7 @@
           <div class="form-row">
             <div class="form-group">
               <label>Selected Game</label>
-              <input id="overrideGameLabel" type="text" readonly placeholder="Pick a game card's Override button or search above" />
+              <input id="overrideGameLabel" type="text" readonly placeholder="Click Path or ••• on any quest card" />
               <input id="overrideGameId" type="hidden" />
             </div>
             <div class="form-group">
@@ -141,8 +170,8 @@
             </div>
             <div class="form-group form-actions-inline">
               <button id="saveOverrideBtn" class="btn btn-secondary btn-sm">Save Override</button>
-              <button id="dryRunOverrideBtn" class="btn btn-ghost btn-sm">Dry-Run</button>
-              <button id="runOverrideBtn" class="btn btn-primary btn-sm">Run with Override</button>
+              <button id="dryRunOverrideBtn" class="btn btn-secondary btn-sm">Dry-Run</button>
+              <button id="runOverrideBtn" class="btn btn-primary btn-sm">Run Override</button>
             </div>
           </div>
           <pre id="overrideDiagnosticOut" class="diag-out hidden"></pre>
@@ -160,7 +189,7 @@
               <input id="manualLabelInput" type="text" placeholder="e.g. PUBG" />
             </div>
             <div class="form-group form-actions-inline">
-              <button id="dryRunManualBtn" class="btn btn-ghost btn-sm">Dry-Run</button>
+              <button id="dryRunManualBtn" class="btn btn-secondary btn-sm">Dry-Run</button>
               <button id="runManualBtn" class="btn btn-primary btn-sm">Run Manual Exe</button>
             </div>
           </div>
@@ -188,7 +217,7 @@
               <input id="steamOverrideInput" type="text" placeholder="Leave blank for auto-detected exe" />
             </div>
             <div class="form-group form-actions-inline">
-              <button id="dryRunSteamBtn" class="btn btn-ghost btn-sm">Dry-Run</button>
+              <button id="dryRunSteamBtn" class="btn btn-secondary btn-sm">Dry-Run</button>
               <button id="runSteamBtn" class="btn btn-primary btn-sm">Run Steam Quest</button>
             </div>
           </div>
@@ -210,7 +239,7 @@
     <div id="settingsModal" class="modal-backdrop hidden">
       <div class="modal">
         <div class="modal-header">
-          <h3>Settings</h3>
+          <h3>AutoOrbs Settings</h3>
           <button class="icon-btn close-modal" data-modal="settingsModal">✕</button>
         </div>
         <div class="modal-body">
@@ -225,7 +254,7 @@
           <hr class="divider" />
           <div class="section-subtitle">Optional Thumbnail Providers (BYO Keys)</div>
           <p class="help-text">
-            Discord detectable game art is used first. Provide your own keys below (stored locally in <code>%APPDATA%\OrbsHacker\config.json</code>) for SteamGridDB or IGDB fallback.
+            AutoOrbs resolves game banners from SteamGridDB/IGDB (when configured), Steam Store, and Discord RPC icons, cached locally in <code>%LOCALAPPDATA%\AutoOrbs\thumbs\</code>.
           </p>
           <div class="form-group">
             <label>SteamGridDB API Key</label>
@@ -244,11 +273,11 @@
           <hr class="divider" />
           <div class="cache-row">
             <span id="thumbCacheInfo" class="help-text">Cache: 0 entries</span>
-            <button id="clearThumbCacheBtn" class="btn btn-ghost btn-xs">Clear Thumbnail Cache</button>
+            <button id="clearThumbCacheBtn" class="btn btn-secondary btn-xs">Clear Thumbnail Cache</button>
           </div>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-ghost btn-sm close-modal" data-modal="settingsModal">Cancel</button>
+          <button class="btn btn-secondary btn-sm close-modal" data-modal="settingsModal">Cancel</button>
           <button id="saveSettingsBtn" class="btn btn-primary btn-sm">Save Settings</button>
         </div>
       </div>
@@ -258,13 +287,13 @@
     <div id="aboutModal" class="modal-backdrop hidden">
       <div class="modal">
         <div class="modal-header">
-          <h3>About OrbsHacker</h3>
+          <h3>About AutoOrbs</h3>
           <button class="icon-btn close-modal" data-modal="aboutModal">✕</button>
         </div>
         <div class="modal-body">
-          <p><strong>OrbsHacker UI</strong> <span id="aboutVersion" class="muted"></span></p>
+          <p><strong>AutoOrbs</strong> <span id="aboutVersion" class="muted"></span></p>
           <p class="help-text">
-            Desktop fork/upgrade of <a href="https://github.com/strykey/orbshacker" target="_blank" rel="noreferrer">strykey/orbshacker</a>, licensed under <strong>GNU GPL v3</strong>.
+            A desktop-first fork of <a href="https://github.com/strykey/orbshacker" target="_blank" rel="noreferrer">strykey/orbshacker</a>, licensed under <strong>GNU GPL v3</strong>.
           </p>
           <div class="notice-box">
             <strong>Terms of Service &amp; Educational Notice</strong><br />

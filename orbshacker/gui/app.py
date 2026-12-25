@@ -54,7 +54,7 @@ def launch_gui(headless_url_only: bool = False) -> int:
             import webview  # type: ignore
 
             webview.create_window(
-                "OrbsHacker — Quests",
+                "AutoOrbs — Quests",
                 url,
                 width=1160,
                 height=780,

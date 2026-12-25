@@ -1,5 +1,5 @@
 <div align="center">
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0a0a0a,60:0d1f0d,100:1a4a1a&height=200&section=header&text=orbshacker&fontSize=70&fontColor=4ade80&fontAlignY=55&animation=fadeIn" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:111214,60:1e1f22,100:5865F2&height=200&section=header&text=AutoOrbs&fontSize=70&fontColor=F2F3F5&fontAlignY=55&animation=fadeIn" width="100%"/>
 
 <br/>
 
@@ -25,11 +25,11 @@
 <img width="340" alt="image" src="https://github.com/user-attachments/assets/1db237b0-2f57-428f-a004-d707f98a416e" style="border-radius: 16px"/>
 </div>
 
-## What is this
+## What is AutoOrbs
 
-`orbshacker-ui` is a desktop-first fork and upgrade of [`strykey/orbshacker`](https://github.com/strykey/orbshacker) (GPL v3). It features a **Discord Quest-inspired desktop UI** with a **one-click `Run` / `Stop` flow**, instant search, local thumbnail caching, crash-safe PID & artifact orphan reaping, and `%APPDATA%\OrbsHacker\config.json` storage.
+**AutoOrbs** is a desktop-first fork and upgrade of [`strykey/orbshacker`](https://github.com/strykey/orbshacker) (GPL v3). It features a **Discord Quests-inspired desktop UI** with a **one-click `Run` / `Stop` flow**, instant search, local thumbnail caching, crash-safe PID & artifact orphan reaping, and `%APPDATA%\AutoOrbs\config.json` storage.
 
-It reads Discord's own public API to get the exact process names Discord expects, copies a minimal disposable stub binary into a scoped session folder under `%LOCALAPPDATA%\OrbsHacker\sessions\`, and launches it in the background. Discord scans your process list, sees what it's looking for, and marks the quest as active.
+It reads Discord's own public API to get the exact process names Discord expects, copies a minimal disposable stub binary into a scoped session folder under `%LOCALAPPDATA%\AutoOrbs\sessions\`, and launches it in the background. Discord scans your process list, sees what it's looking for, and marks the quest as active.
 
 No client modification. No code injection. No suspicious network traffic. Just a process name sitting in your task list, which is all Discord ever checks.
 
@@ -42,10 +42,11 @@ pip install -r requirements.txt
 python orbshacker.py
 ```
 
-- **Desktop UI (default):** `python orbshacker.py` (opens via `pywebview` if installed, or Microsoft Edge / Chrome `--app` window).
+- **Standalone Binary:** Run `python build.py` to build `dist\AutoOrbs.exe`.
+- **Desktop UI (default):** `python orbshacker.py` (opens in a native WebView2 window via `pywebview`).
 - **Legacy CLI:** `python orbshacker.py --cli`
-- **User Config:** `%APPDATA%\OrbsHacker\config.json` (favorites, timer, optional BYO SteamGridDB / IGDB keys).
-- **Thumbnail Cache & Sessions:** `%LOCALAPPDATA%\OrbsHacker\thumbs\` and `%LOCALAPPDATA%\OrbsHacker\sessions\`.
+- **User Config:** `%APPDATA%\AutoOrbs\config.json` (favorites, timer, optional BYO SteamGridDB / IGDB keys).
+- **Thumbnail Cache & Sessions:** `%LOCALAPPDATA%\AutoOrbs\thumbs\` and `%LOCALAPPDATA%\AutoOrbs\sessions\`.
 - **Upstream Audit:** See [FORK_NOTES.md](./FORK_NOTES.md).
 
 <br/>
