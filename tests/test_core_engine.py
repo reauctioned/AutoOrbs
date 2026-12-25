@@ -9,19 +9,19 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from orbshacker.core.config_store import ConfigStore
-from orbshacker.core.engine import OrbsHackerEngine
-from orbshacker.core.manifest import ManifestStore, is_pid_alive, terminate_pid
-from orbshacker.core.runner import SessionRunner
-from orbshacker.core.thumbnails import (
+from autoorbs.core.config_store import ConfigStore
+from autoorbs.core.engine import AutoOrbsEngine
+from autoorbs.core.manifest import ManifestStore, is_pid_alive, terminate_pid
+from autoorbs.core.runner import SessionRunner
+from autoorbs.core.thumbnails import (
     ThumbnailService,
     build_discord_image_urls,
     generate_placeholder_svg,
 )
-from orbshacker.discord_db import DiscordGamesDB
-from orbshacker.gui.server import GuiServer
-from orbshacker.path_utils import validate_scoped_path
-from orbshacker.updater import parse_checksums_text, verify_asset_checksum
+from autoorbs.discord_db import DiscordGamesDB
+from autoorbs.gui.server import GuiServer
+from autoorbs.path_utils import validate_scoped_path
+from autoorbs.updater import parse_checksums_text, verify_asset_checksum
 
 
 class TestValidateScopedPath:
@@ -189,7 +189,7 @@ class TestThumbnails:
         mock_resp.headers = {"Content-Type": "image/png", "ETag": '"abc123"'}
 
         game = {"id": "777", "name": "Cached Game", "icon": "myicon"}
-        with patch("orbshacker.core.thumbnails.requests.get", return_value=mock_resp) as m_get:
+        with patch("autoorbs.core.thumbnails.requests.get", return_value=mock_resp) as m_get:
             data1, ct1, src1 = svc.get_thumbnail(game)
             assert data1 == b"\x89PNG\r\n\x1a\nFAKEPNG"
             assert ct1 == "image/png"
@@ -205,8 +205,8 @@ class TestThumbnails:
 class TestUpdaterChecksums:
     def test_parse_and_verify_sha256(self, tmp_path: Path):
         f = tmp_path / "release.exe"
-        f.write_bytes(b"orbshacker-binary")
-        from orbshacker.updater import _sha256
+        f.write_bytes(b"autoorbs-binary")
+        from autoorbs.updater import _sha256
         digest = _sha256(f)
 
         checksums = parse_checksums_text(f"{digest}  release.exe\n")
@@ -228,7 +228,7 @@ class TestGuiServer:
                 "executables": [{"os": "win32", "name": "FortniteClient-Win64-Shipping.exe"}],
             }
         ]
-        engine = OrbsHackerEngine(
+        engine = AutoOrbsEngine(
             config_store=ConfigStore(config_path=tmp_path / "cfg.json"),
             sessions_root=tmp_path / "sessions",
             thumbs_dir=tmp_path / "thumbs",
@@ -264,7 +264,7 @@ class TestGuiServer:
                 data=json.dumps({"game_id": "10"}).encode("utf-8"),
                 headers={
                     "Content-Type": "application/json",
-                    "X-OrbsHacker-Token": server.token,
+                    "X-AutoOrbs-Token": server.token,
                 },
                 method="POST",
             )

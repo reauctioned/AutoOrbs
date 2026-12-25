@@ -1,5 +1,5 @@
 """
-Desktop GUI package for orbshacker-ui.
+Desktop GUI package for autoorbs-ui.
 """
 
 from .app import launch_gui

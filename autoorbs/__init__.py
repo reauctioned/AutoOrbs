@@ -1,5 +1,5 @@
 """
-orbshacker – Discord Orb Quest Faker.
+autoorbs – Discord Orb Quest Faker.
 
 EDUCATIONAL PURPOSES ONLY.
 """

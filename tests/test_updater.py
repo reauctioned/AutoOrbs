@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from orbshacker.updater import _sha256
+from autoorbs.updater import _sha256
 
 
 class TestSha256:

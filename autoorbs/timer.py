@@ -1,7 +1,7 @@
 """
 timer.py – Fake game process: a simple countdown timer.
 
-When orbshacker copies itself (or pythonw.exe) and renames it to a game's
+When autoorbs copies itself (or pythonw.exe) and renames it to a game's
 executable name, the copy runs this timer. Discord sees the process name
 and thinks the game is running.
 """
@@ -56,7 +56,7 @@ class TimerApp:
 
     def trigger_self_destruction(self) -> None:
         """Spawn a detached command to delete faked files and directories, and exit."""
-        from orbshacker import config
+        from autoorbs import config
         if not config.AUTO_DELETE:
             return
 
@@ -82,9 +82,9 @@ class TimerApp:
         if settings_path.exists():
             files_to_delete.append(settings_str)
 
-        # In dev mode, check if we created _orbshacker_timer.pyw next to script
+        # In dev mode, check if we created _autoorbs_timer.pyw next to script
         if not getattr(sys, "frozen", False):
-            timer_script = dir_path / "_orbshacker_timer.pyw"
+            timer_script = dir_path / "_autoorbs_timer.pyw"
             if timer_script.exists():
                 files_to_delete.append(str(timer_script).replace("/", "\\"))
 

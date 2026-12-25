@@ -1,7 +1,7 @@
 """Tests for path_utils.py – sanitization of Windows filenames and paths."""
 
 import pytest
-from orbshacker.path_utils import (
+from autoorbs.path_utils import (
     sanitize_filename,
     sanitize_path_segment,
     sanitize_relative_path,

@@ -11,7 +11,7 @@ import time
 import webbrowser
 from pathlib import Path
 
-from ..core.engine import OrbsHackerEngine
+from ..core.engine import AutoOrbsEngine
 from .server import GuiServer
 
 
@@ -35,7 +35,7 @@ def _find_app_browser() -> Path | None:
 
 def launch_gui(headless_url_only: bool = False) -> int:
     """Start the local GUI server and open the Discord Quest-inspired desktop window."""
-    engine = OrbsHackerEngine()
+    engine = AutoOrbsEngine()
     server = GuiServer(engine=engine)
     url = server.start()
 
@@ -79,7 +79,7 @@ def launch_gui(headless_url_only: bool = False) -> int:
 
         # 3. Final fallback: system default browser
         webbrowser.open(url)
-        print(f"OrbsHacker UI running at {url} (Press Ctrl+C to quit)")
+        print(f"AutoOrbs UI running at {url} (Press Ctrl+C to quit)")
         while True:
             time.sleep(1)
     except KeyboardInterrupt:

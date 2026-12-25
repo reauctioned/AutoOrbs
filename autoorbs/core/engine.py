@@ -1,5 +1,5 @@
 """
-engine.py – High-level OrbsHackerEngine connecting DB, runner, manifest,
+engine.py – High-level AutoOrbsEngine connecting DB, runner, manifest,
 thumbnails, preflight, and AppData config.
 """
 
@@ -36,7 +36,7 @@ FEATURED_GAME_NAMES = [
 ]
 
 
-class OrbsHackerEngine:
+class AutoOrbsEngine:
     """Unified application engine for GUI and headless callers."""
 
     def __init__(

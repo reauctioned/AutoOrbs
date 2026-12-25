@@ -1,11 +1,11 @@
-# Contributing to Discord orbshacker
+# Contributing to Discord autoorbs
 
 Thank you for your interest in contributing to this project! This document provides guidelines and instructions for contributing.
 
 ## Getting Started
 
 1. Fork the repository
-2. Clone your fork: `git clone https://github.com/DanielPires2000/orbshacker.git`
+2. Clone your fork: `git clone https://github.com/reauctioned/autoorbs.git`
 3. Create a new branch: `git checkout -b feature/add-new-game-support`
 4. Make your changes
 5. Commit your changes: `git commit -m "Add support for new game detection"`

@@ -3,8 +3,8 @@
 Backward-compatible entry point.
 
 Usage:
-    python orbshacker.py         (main menu)
-    python -m orbshacker         (package-style)
+    python autoorbs.py         (main menu)
+    python -m autoorbs         (package-style)
 
 When launched with --timer-mode (by a renamed copy of itself),
 it runs the 15-minute timer instead of the main menu.
@@ -29,10 +29,10 @@ def is_faked_game() -> bool:
     """Check if the currently running executable/script is a faked game copy."""
     if getattr(sys, "frozen", False):
         name = Path(sys.executable).name.lower()
-        return name not in ("autoorbs.exe", "orbshacker.exe")
+        return name not in ("autoorbs.exe", "autoorbs.exe")
     else:
         name = Path(sys.argv[0]).name.lower()
-        return name not in ("orbshacker.py", "__main__.py") and "pytest" not in name
+        return name not in ("autoorbs.py", "__main__.py") and "pytest" not in name
 
 def show_console() -> None:
     """Allocate and show a Windows console window if running on Windows."""
@@ -56,7 +56,7 @@ def show_console() -> None:
 
 if __name__ == "__main__":
     if "--stub-mode" in sys.argv:
-        from orbshacker.core.stub_window import run_stub_loop
+        from autoorbs.core.stub_window import run_stub_loop
         try:
             idx = sys.argv.index("--stub-mode")
             secs = max(1, int(sys.argv[idx + 1]))
@@ -66,18 +66,18 @@ if __name__ == "__main__":
             title = "Game"
         run_stub_loop(secs, title=title)
     elif is_faked_game() or "--timer-mode" in sys.argv:
-        from orbshacker.timer import run_timer
+        from autoorbs.timer import run_timer
         try:
             idx = sys.argv.index("--timer-mode")
             minutes = int(sys.argv[idx + 1])
         except (ValueError, IndexError):
-            from orbshacker import config
+            from autoorbs import config
             minutes = config.TIMER_MINUTES
         run_timer(minutes)
     elif "--cli" in sys.argv:
         show_console()
-        from orbshacker.main import main
-        from orbshacker.ui import print_color, Colors
+        from autoorbs.main import main
+        from autoorbs.ui import print_color, Colors
 
         try:
             main()
@@ -91,5 +91,5 @@ if __name__ == "__main__":
             input("\nPress Enter to exit...")
             sys.exit(1)
     else:
-        from orbshacker.gui import launch_gui
+        from autoorbs.gui import launch_gui
         sys.exit(launch_gui(headless_url_only="--headless-url" in sys.argv))

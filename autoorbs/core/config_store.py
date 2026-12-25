@@ -1,6 +1,6 @@
 """
 config_store.py – User preferences, favorites, overrides, and BYO API keys
-stored in %APPDATA%\\OrbsHacker\\config.json (never mutating repo files).
+stored in %APPDATA%\\AutoOrbs\\config.json (never mutating repo files).
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
 
 
 class ConfigStore:
-    """Manages persistent user configuration in %APPDATA%\\OrbsHacker\\config.json."""
+    """Manages persistent user configuration in %APPDATA%\\AutoOrbs\\config.json."""
 
     def __init__(self, config_path: Path | None = None):
         self.path = Path(config_path) if config_path else get_appdata_dir() / "config.json"

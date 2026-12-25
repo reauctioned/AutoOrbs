@@ -18,7 +18,7 @@ from ..path_utils import sanitize_relative_path, validate_scoped_path
 from .config_store import get_localappdata_dir
 from .manifest import ManifestStore, SessionRecord, is_pid_alive, terminate_pid
 
-logger = logging.getLogger("orbshacker.runner")
+logger = logging.getLogger("autoorbs.runner")
 
 # Minimal stub script for source mode: creates a 1x1 off-screen Win32 tool window
 # and pumps a message loop so Discord's process/window scanner detects it cleanly

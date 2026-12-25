@@ -1,8 +1,8 @@
 """
 faker.py – GameFaker class, manual_mode, and executable launching.
 
-In frozen (.exe) mode:   copies orbshacker.exe itself → GameName.exe (--timer-mode)
-In source mode:           copies pythonw.exe → GameName.exe + _orbshacker_timer.pyw
+In frozen (.exe) mode:   copies autoorbs.exe itself → GameName.exe (--timer-mode)
+In source mode:           copies pythonw.exe → GameName.exe + _autoorbs_timer.pyw
 """
 
 import os
@@ -147,7 +147,7 @@ class GameFaker:
     def copy_exe_to(self, target_path: Path) -> None:
         """Copy the faker executable to *target_path*.
 
-        In source mode, also creates a ``_orbshacker_timer.pyw`` next to
+        In source mode, also creates a ``_autoorbs_timer.pyw`` next to
         the target so the renamed Python interpreter can run it.
         """
         target_path.parent.mkdir(parents=True, exist_ok=True)
@@ -176,13 +176,13 @@ class GameFaker:
         if self._frozen:
             try:
                 json_data = json.dumps(target_config).encode("utf-8")
-                marker = b"__ORBSHACKER_BAKED_CONFIG__"
+                marker = b"__AUTOORBS_BAKED_CONFIG__"
                 with open(target_path, "ab") as f:
                     f.write(marker + json_data + marker)
             except Exception:
                 pass
         else:
-            timer_script = target_path.parent / "_orbshacker_timer.pyw"
+            timer_script = target_path.parent / "_autoorbs_timer.pyw"
             if not timer_script.exists():
                 code = _TIMER_PYW_CODE
                 code = code.replace("AUTO_DELETE = False", f"AUTO_DELETE = {config.AUTO_DELETE}")
@@ -217,7 +217,7 @@ class GameFaker:
                 args = [str(exe_path)]
                 env = None
             else:
-                timer_script = exe_path.parent / "_orbshacker_timer.pyw"
+                timer_script = exe_path.parent / "_autoorbs_timer.pyw"
                 args = [str(exe_path), str(timer_script)]
                 env = os.environ.copy()
                 base_prefix = Path(sys.base_prefix)

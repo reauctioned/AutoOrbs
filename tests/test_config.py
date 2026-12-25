@@ -9,8 +9,8 @@ from unittest.mock import patch, MagicMock
 
 import pytest
 
-from orbshacker.config import _load_settings
-from orbshacker.faker import GameFaker
+from autoorbs.config import _load_settings
+from autoorbs.faker import GameFaker
 
 
 def test_load_settings_fallback_in_dev():
@@ -27,8 +27,8 @@ def test_load_settings_json_in_dev(tmp_path):
     json_path.write_text('{"CHOSEN_FOLDER": "CustomDir"}', encoding="utf-8")
 
     # We patch __file__ in config module to point to our temp folder structure
-    fake_config_file = tmp_path / "orbshacker" / "config.py"
-    with patch("orbshacker.config.__file__", str(fake_config_file)):
+    fake_config_file = tmp_path / "autoorbs" / "config.py"
+    with patch("autoorbs.config.__file__", str(fake_config_file)):
         settings = _load_settings()
         assert isinstance(settings, dict)
         assert settings.get("CHOSEN_FOLDER") == "CustomDir"
@@ -36,7 +36,7 @@ def test_load_settings_json_in_dev(tmp_path):
 
 def test_load_settings_frozen_creates_json_and_loads(tmp_path):
     # Simulate frozen mode where settings.json is missing next to the exe
-    exe_path = tmp_path / "orbshacker.exe"
+    exe_path = tmp_path / "autoorbs.exe"
     exe_path.touch()
 
     json_file = tmp_path / "settings.json"
@@ -59,7 +59,7 @@ def test_load_settings_frozen_creates_json_and_loads(tmp_path):
 
 def test_load_settings_frozen_existing_json(tmp_path):
     # Simulate frozen mode where settings.json already exists next to the exe
-    exe_path = tmp_path / "orbshacker.exe"
+    exe_path = tmp_path / "autoorbs.exe"
     exe_path.touch()
 
     json_file = tmp_path / "settings.json"
@@ -75,7 +75,7 @@ def test_load_settings_frozen_existing_json(tmp_path):
 
 def test_faker_cleanup_deletes_files_and_processes(tmp_path):
     # Mock config.AUTO_DELETE to True for testing
-    with patch("orbshacker.config.AUTO_DELETE", True):
+    with patch("autoorbs.config.AUTO_DELETE", True):
         faker = GameFaker()
 
         # Mock process
@@ -107,12 +107,12 @@ def test_faker_cleanup_deletes_files_and_processes(tmp_path):
 
 
 def test_faker_custom_timer_minutes(tmp_path):
-    import orbshacker.config as config
-    from orbshacker.faker import GameFaker
+    import autoorbs.config as config
+    from autoorbs.faker import GameFaker
 
     # 1. Test source mode replacement
-    with patch("orbshacker.config.TIMER_MINUTES", 25), \
-         patch("orbshacker.config.AUTO_DELETE", False):
+    with patch("autoorbs.config.TIMER_MINUTES", 25), \
+         patch("autoorbs.config.AUTO_DELETE", False):
 
         faker = GameFaker()
         # Set dummy source exe
@@ -124,14 +124,14 @@ def test_faker_custom_timer_minutes(tmp_path):
         target_exe = tmp_path / "Win64" / "Game.exe"
         faker.copy_exe_to(target_exe)
 
-        timer_script = tmp_path / "Win64" / "_orbshacker_timer.pyw"
+        timer_script = tmp_path / "Win64" / "_autoorbs_timer.pyw"
         assert timer_script.exists()
         script_code = timer_script.read_text(encoding="utf-8")
         assert "TIMER_MINUTES = 25" in script_code
         assert "AUTO_DELETE = False" in script_code
 
     # 2. Test frozen mode launcher arguments
-    with patch("orbshacker.config.TIMER_MINUTES", 35):
+    with patch("autoorbs.config.TIMER_MINUTES", 35):
         faker = GameFaker()
         faker._frozen = True
 
@@ -145,14 +145,14 @@ def test_faker_custom_timer_minutes(tmp_path):
 
 
 def test_is_faked_game():
-    # Load orbshacker entrypoint dynamically to test its functions
-    spec = importlib.util.spec_from_file_location("orbshacker_script", "orbshacker.py")
+    # Load autoorbs entrypoint dynamically to test its functions
+    spec = importlib.util.spec_from_file_location("autoorbs_script", "autoorbs.py")
     orb_module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(orb_module)
 
     # 1. Dev mode cases
     with patch("sys.frozen", False, create=True), \
-         patch("sys.argv", ["orbshacker.py"]):
+         patch("sys.argv", ["autoorbs.py"]):
         assert not orb_module.is_faked_game()
 
     with patch("sys.frozen", False, create=True), \
@@ -161,7 +161,7 @@ def test_is_faked_game():
 
     # 2. Frozen mode cases
     with patch("sys.frozen", True, create=True), \
-         patch("sys.executable", "C:\\Users\\jjjda\\Desktop\\orbshacker.exe"):
+         patch("sys.executable", "C:\\Users\\jjjda\\Desktop\\autoorbs.exe"):
         assert not orb_module.is_faked_game()
 
     with patch("sys.frozen", True, create=True), \
@@ -170,11 +170,11 @@ def test_is_faked_game():
 
 
 def test_timer_self_destruction(tmp_path):
-    from orbshacker.timer import TimerApp
-    import orbshacker.config as config
+    from autoorbs.timer import TimerApp
+    import autoorbs.config as config
 
-    with patch("orbshacker.config.AUTO_DELETE", True), \
-         patch("orbshacker.config.STEAM_MANIFEST_PATH", str(tmp_path / "appmanifest_123.acf")):
+    with patch("autoorbs.config.AUTO_DELETE", True), \
+         patch("autoorbs.config.STEAM_MANIFEST_PATH", str(tmp_path / "appmanifest_123.acf")):
 
         root = MagicMock()
 
@@ -221,7 +221,7 @@ def test_load_settings_baked_frozen(tmp_path):
     
     # Write the exe with appended marker and JSON settings
     import json
-    marker = b"__ORBSHACKER_BAKED_CONFIG__"
+    marker = b"__AUTOORBS_BAKED_CONFIG__"
     json_bytes = json.dumps(config_data).encode("utf-8")
     
     exe_path.write_bytes(b"MZ_DUMMY_EXE_BYTES..." + marker + json_bytes + marker)

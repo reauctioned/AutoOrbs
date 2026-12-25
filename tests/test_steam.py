@@ -1,6 +1,6 @@
 """Tests for steam.py – pure functions only (no network calls)."""
 
-from orbshacker.steam import _pick_windows_exe, _resolve_executable
+from autoorbs.steam import _pick_windows_exe, _resolve_executable
 
 
 class TestPickWindowsExe:
@@ -67,7 +67,7 @@ class TestPickWindowsExe:
                 "config": {"oslist": "windows"},
             },
         }
-        from orbshacker.path_utils import sanitize_relative_path
+        from autoorbs.path_utils import sanitize_relative_path
         raw_exe = _pick_windows_exe(launch)
         assert sanitize_relative_path(raw_exe) == "Bin/Win64/GameQuest.exe"
 

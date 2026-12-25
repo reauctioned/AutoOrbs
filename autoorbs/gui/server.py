@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
-from ..core.engine import OrbsHackerEngine
+from ..core.engine import AutoOrbsEngine
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -30,8 +30,8 @@ _MIME_TYPES = {
 class GuiServer:
     """Thread-safe local HTTP server backing the desktop UI."""
 
-    def __init__(self, engine: OrbsHackerEngine | None = None):
-        self.engine = engine or OrbsHackerEngine()
+    def __init__(self, engine: AutoOrbsEngine | None = None):
+        self.engine = engine or AutoOrbsEngine()
         self.token = secrets.token_urlsafe(24)
         self._httpd: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
@@ -76,7 +76,7 @@ class GuiServer:
                 return json.loads(raw.decode("utf-8"))
 
             def _check_token(self) -> bool:
-                provided = self.headers.get("X-OrbsHacker-Token", "")
+                provided = self.headers.get("X-AutoOrbs-Token", "")
                 return secrets.compare_digest(provided, token)
 
             def do_GET(self) -> None:
@@ -87,7 +87,7 @@ class GuiServer:
                 if path == "/" or path == "/index.html":
                     html_bytes = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
                     # Inject per-session API token into the page
-                    html_bytes = html_bytes.replace("__ORBSHACKER_TOKEN__", token)
+                    html_bytes = html_bytes.replace("__AUTOORBS_TOKEN__", token)
                     self._send_bytes(html_bytes.encode("utf-8"), "text/html; charset=utf-8")
                     return
 

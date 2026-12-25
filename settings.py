@@ -1,6 +1,6 @@
 from pathlib import Path
 # ╔═══════════════════════════════════════════════════════════╗
-# ║             ORBSHACKER – USER SETTINGS                   ║
+# ║             AUTOORBS – USER SETTINGS                   ║
 # ║  Edit values here. The app reads from this file.         ║
 # ╚═══════════════════════════════════════════════════════════╝
 

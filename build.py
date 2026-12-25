@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-build.py – Automates compiling orbshacker.
+build.py – Automates compiling autoorbs.
 
 This script:
 1. Resolves the latest version from git tags.
-2. Writes the version to orbshacker/_version.py.
+2. Writes the version to autoorbs/_version.py.
 3. Invokes PyInstaller with the proper parameters to build a single executable.
 """
 
@@ -36,8 +36,8 @@ def main():
     version = get_git_version()
     print(f"[*] Resolving version from Git: {version}")
 
-    # 2. Write to orbshacker/_version.py
-    version_file = Path("orbshacker") / "_version.py"
+    # 2. Write to autoorbs/_version.py
+    version_file = Path("autoorbs") / "_version.py"
     print(f"[*] Baking version into: {version_file}")
     version_file.write_text(f'VERSION = "{version}"\n', encoding="utf-8")
 
@@ -53,10 +53,10 @@ def main():
         "--add-data",
         "settings.py;.",
         "--add-data",
-        "orbshacker/gui/static;orbshacker/gui/static",
+        "autoorbs/gui/static;autoorbs/gui/static",
         "--collect-all",
-        "orbshacker",
-        "orbshacker.py",
+        "autoorbs",
+        "autoorbs.py",
     ]
 
     print(f"[*] Executing PyInstaller command:\n    {' '.join(cmd)}")

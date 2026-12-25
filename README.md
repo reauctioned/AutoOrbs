@@ -44,12 +44,12 @@ No client modification. No code injection. No suspicious network traffic. Just a
 
 ```bash
 pip install -r requirements.txt
-python orbshacker.py
+python autoorbs.py
 ```
 
 - **Standalone Binary:** Run `python build.py` to build `dist\AutoOrbs.exe`.
-- **Desktop UI (default):** `python orbshacker.py` (opens in a native WebView2 window via `pywebview`).
-- **Legacy CLI:** `python orbshacker.py --cli`
+- **Desktop UI (default):** `python autoorbs.py` (opens in a native WebView2 window via `pywebview`).
+- **Legacy CLI:** `python autoorbs.py --cli`
 - **User Config:** `%APPDATA%\AutoOrbs\config.json` (favorites, 16-minute default timer, optional BYO SteamGridDB / IGDB keys).
 - **Thumbnail Cache & Sessions:** `%LOCALAPPDATA%\AutoOrbs\thumbs\` and `%LOCALAPPDATA%\AutoOrbs\sessions\`.
 - **Upstream Audit:** See [FORK_NOTES.md](./FORK_NOTES.md).

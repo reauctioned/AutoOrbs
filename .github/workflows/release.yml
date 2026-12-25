@@ -43,11 +43,11 @@ jobs:
         shell: bash
         run: |
           VERSION="${{ steps.tag.outputs.TAG_NAME }}"
-          printf 'VERSION = "%s"\n' "${VERSION#v}" > orbshacker/_version.py
+          printf 'VERSION = "%s"\n' "${VERSION#v}" > autoorbs/_version.py
 
       - name: Build executable
         run: |
-          pyinstaller --onefile --name orbshacker --noconsole --add-data "settings.py;." --collect-all orbshacker orbshacker.py
+          pyinstaller --onefile --name autoorbs --noconsole --add-data "settings.py;." --collect-all autoorbs autoorbs.py
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2.6.1
@@ -58,10 +58,10 @@ jobs:
             ## Orbshacker ${{ steps.tag.outputs.TAG_NAME }}
             
             ### Download
-            Download `orbshacker.exe` below and run it. No Python required!
+            Download `autoorbs.exe` below and run it. No Python required!
             
             ### What's new
             See the [commit log](https://github.com/${{ github.repository }}/commits/${{ steps.tag.outputs.TAG_NAME }}) for details.
-          files: dist/orbshacker.exe
+          files: dist/autoorbs.exe
           draft: false
           prerelease: false

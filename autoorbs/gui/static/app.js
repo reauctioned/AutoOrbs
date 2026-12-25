@@ -33,7 +33,7 @@
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-OrbsHacker-Token": API_TOKEN,
+        "X-AutoOrbs-Token": API_TOKEN,
       },
       body: JSON.stringify(body),
     });

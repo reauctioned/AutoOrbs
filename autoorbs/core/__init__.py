@@ -1,5 +1,5 @@
 """
-Core decoupled engine modules for orbshacker-ui.
+Core decoupled engine modules for autoorbs-ui.
 """
 
 from .config_store import ConfigStore, get_appdata_dir, get_localappdata_dir
@@ -7,7 +7,7 @@ from .manifest import ManifestStore, SessionRecord, is_pid_alive
 from .runner import SessionRunner
 from .preflight import run_preflight, PreflightReport
 from .thumbnails import ThumbnailService
-from .engine import OrbsHackerEngine
+from .engine import AutoOrbsEngine
 
 __all__ = [
     "ConfigStore",
@@ -20,5 +20,5 @@ __all__ = [
     "run_preflight",
     "PreflightReport",
     "ThumbnailService",
-    "OrbsHackerEngine",
+    "AutoOrbsEngine",
 ]

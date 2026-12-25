@@ -1,5 +1,5 @@
 """
-orbshacker – central configuration.
+autoorbs – central configuration.
 
 Reads user-editable values from the root-level ``settings.py``.
 If a value is missing there, the default defined below is used.
@@ -34,10 +34,10 @@ def _is_faked_game() -> bool:
     """Check if the currently running executable/script is a faked game copy."""
     if getattr(sys, "frozen", False):
         name = Path(sys.executable).name.lower()
-        return name not in ("autoorbs.exe", "orbshacker.exe")
+        return name not in ("autoorbs.exe", "autoorbs.exe")
     else:
         name = Path(sys.argv[0]).name.lower()
-        return name not in ("orbshacker.py", "__main__.py") and "pytest" not in name
+        return name not in ("autoorbs.py", "__main__.py") and "pytest" not in name
 
 def _load_embedded_settings() -> dict | None:
     if not getattr(sys, "frozen", False):
@@ -54,7 +54,7 @@ def _load_embedded_settings() -> dict | None:
             f.seek(file_size - read_size)
             chunk = f.read(read_size)
         
-        marker = b"__ORBSHACKER_BAKED_CONFIG__"
+        marker = b"__AUTOORBS_BAKED_CONFIG__"
         if marker in chunk:
             parts = chunk.split(marker)
             if len(parts) >= 3:
@@ -170,8 +170,8 @@ VERSION   = _resolve_version()
 DEVELOPER = "Strykey / Daniel Pires / Pannenkoekisus"
 
 # ── GitHub repo ───────────────────────────────────────────────────────────────
-GITHUB_REPO_OWNER = "DanielPires2000"
-GITHUB_REPO_NAME  = "orbshacker"
+GITHUB_REPO_OWNER = "reauctioned"
+GITHUB_REPO_NAME  = "AutoOrbs"
 REPO_URL          = f"https://github.com/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}"
 
 # ── Network endpoints (internal – not in settings.py) ─────────────────────────
